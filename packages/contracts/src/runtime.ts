@@ -56,7 +56,16 @@ export const API_ENV = {
   COGNITO_USER_POOL_ID: "COGNITO_USER_POOL_ID", // Function URL fallback: aws-jwt-verify
   COGNITO_CLIENT_IDS: "COGNITO_CLIENT_IDS", // comma-separated allowed client ids
   REQUEST_BUDGET_MS: "REQUEST_BUDGET_MS", // overrides config limits.request_budget_ms
+  CONSOLE_CLIENT_IDS: "CONSOLE_CLIENT_IDS", // comma-separated user-facing (console) app clients: tenant from the group claim
+  CORS_ALLOWED_ORIGINS: "CORS_ALLOWED_ORIGINS", // comma-separated exact origins echoed in Access-Control-Allow-Origin
 } as const;
+
+/**
+ * Console users belong to exactly one tenant via a Cognito group named `${TENANT_GROUP_PREFIX}<tenant_id>`.
+ * The adapter reads the group from the verified access token (`cognito:groups`); the body never chooses the tenant.
+ */
+export const TENANT_GROUP_PREFIX = "tenant-";
+export const tenantGroupName = (tenantId: string) => `${TENANT_GROUP_PREFIX}${tenantId}`;
 
 /* ------------------------------------------------------------------ */
 /* DynamoDB keys (all tables: pk/sk string attributes)                 */

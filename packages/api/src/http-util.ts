@@ -18,3 +18,12 @@ export const bearerToken = (authorization: string | undefined) => {
 };
 
 export const newRequestId = () => `req_${randomUUID()}`;
+
+/**
+ * CORS headers for a browser caller (the hosted console). Only an exact, configured origin is echoed;
+ * there is no wildcard. API Gateway answers the preflight; proxy-integration responses need these too.
+ */
+export const corsHeaders = (origin: string | undefined, allowed: ReadonlySet<string>): Record<string, string> =>
+  origin && allowed.has(origin)
+    ? { "access-control-allow-origin": origin, "access-control-expose-headers": "x-request-id", vary: "origin" }
+    : {};

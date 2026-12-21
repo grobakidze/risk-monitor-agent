@@ -17,12 +17,19 @@ const fakeCore = () => {
 };
 
 describe("lambda.ts (API Gateway REST + Cognito authorizer)", () => {
-  const restEvent = (claims: Record<string, unknown> | undefined, body = '{"transactions":[]}', b64 = false) =>
+  const restEvent = (
+    claims: Record<string, unknown> | undefined,
+    body = '{"transactions":[]}',
+    b64 = false,
+    headers: Record<string, string> = {},
+  ) =>
     ({
       body: b64 ? Buffer.from(body).toString("base64") : body,
       isBase64Encoded: b64,
+      headers,
       requestContext: { requestId: "apigw-req-1", authorizer: claims ? { claims } : undefined },
     }) as unknown as APIGatewayProxyEvent;
+  const opts = { consoleClientIds: new Set(["console-client"]), corsOrigins: new Set(["https://console.example"]) };
 
   it("takes client_id from authorizer claims and forwards body and request id", async () => {
     const { seen, analyze } = fakeCore();
@@ -38,6 +45,50 @@ describe("lambda.ts (API Gateway REST + Cognito authorizer)", () => {
     expect(r.statusCode).toBe(401);
     expect(JSON.parse(r.body).error.code).toBe("unauthorized");
     expect(seen).toHaveLength(0);
+  });
+
+  it("console client: tenant from the authorizer's (flattened) cognito:groups claim", async () => {
+    const { seen, analyze } = fakeCore();
+    const h = createRestHandler(analyze, opts);
+    const r = await h(
+      restEvent({ client_id: "console-client", "cognito:groups": "[tenant-globex-pay]", scope: "openid risk-monitor/analyze" }, '{"tenant_id":"acme-bank"}'),
+    );
+    expect(r.statusCode).toBe(200);
+    expect(seen[0]).toMatchObject({ clientId: "console-client", userTenantId: "globex-pay" });
+  });
+
+  it("machine client: no userTenantId, even with options set", async () => {
+    const { seen, analyze } = fakeCore();
+    await createRestHandler(analyze, opts)(restEvent({ client_id: "client-acme" }));
+    expect(seen[0]!.clientId).toBe("client-acme");
+    expect(seen[0]!.userTenantId).toBeUndefined();
+  });
+
+  it("console client: 403 with zero or several tenant groups, core not called", async () => {
+    const { seen, analyze } = fakeCore();
+    const h = createRestHandler(analyze, opts);
+    const none = await h(restEvent({ client_id: "console-client" }));
+    const many = await h(restEvent({ client_id: "console-client", "cognito:groups": "tenant-acme-bank,tenant-globex-pay" }));
+    for (const r of [none, many]) {
+      expect(r.statusCode).toBe(403);
+      expect(JSON.parse(r.body).error.code).toBe("forbidden");
+    }
+    expect(seen).toHaveLength(0);
+  });
+
+  it("CORS: echoes only the configured console origin, on success and on errors", async () => {
+    const { analyze } = fakeCore();
+    const h = createRestHandler(analyze, opts);
+    const ok = await h(restEvent({ client_id: "client-acme" }, undefined, false, { Origin: "https://console.example" }));
+    expect(ok.headers?.["access-control-allow-origin"]).toBe("https://console.example");
+    expect(ok.headers?.vary).toBe("origin");
+    const denied = await h(restEvent({ client_id: "console-client" }, undefined, false, { origin: "https://console.example" }));
+    expect(denied.statusCode).toBe(403);
+    expect(denied.headers?.["access-control-allow-origin"]).toBe("https://console.example");
+    const evil = await h(restEvent({ client_id: "client-acme" }, undefined, false, { origin: "https://evil.example" }));
+    expect(evil.headers?.["access-control-allow-origin"]).toBeUndefined();
+    const none = await createRestHandler(analyze)(restEvent({ client_id: "client-acme" }, undefined, false, { origin: "https://console.example" }));
+    expect(none.headers?.["access-control-allow-origin"]).toBeUndefined();
   });
 });
 
@@ -79,6 +130,21 @@ describe("function-url.ts (JWT verified in code)", () => {
     const { analyze } = fakeCore();
     const h = createFunctionUrlHandler(() => ({ verify: async () => ({}) }), analyze);
     expect(await h(urlEvent())).toMatchObject({ statusCode: 401 });
+  });
+
+  it("console tokens: tenant from the verified cognito:groups array; 403 without a tenant group", async () => {
+    const { seen, analyze } = fakeCore();
+    const userVerifier = {
+      verify: async (token: string) =>
+        token === "user.jwt.token"
+          ? { client_id: "console-client", "cognito:groups": ["tenant-acme-bank"] }
+          : { client_id: "console-client", "cognito:groups": ["admins"] },
+    };
+    const h = createFunctionUrlHandler(() => userVerifier, analyze, new Set(["console-client"]));
+    expect(await h(urlEvent({ auth: "Bearer user.jwt.token" }))).toMatchObject({ statusCode: 200 });
+    expect(seen[0]).toMatchObject({ clientId: "console-client", userTenantId: "acme-bank" });
+    expect(await h(urlEvent({ auth: "Bearer nogroup.jwt.token" }))).toMatchObject({ statusCode: 403 });
+    expect(seen).toHaveLength(1);
   });
 
   it("routes only POST /v1/analyze", async () => {

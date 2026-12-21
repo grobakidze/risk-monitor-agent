@@ -6,6 +6,7 @@
  *                    EventBridge (bus, per-tenant connection/destination/rule, DLQ), mock receiver, alarms
  */
 import { createHash } from "node:crypto";
+import path from "node:path";
 import {
   Aws,
   CfnOutput,
@@ -41,7 +42,8 @@ import {
   type TenantProfile,
 } from "@risk-monitor/contracts";
 import { AgentRuntime } from "./agent-runtime.js";
-import { ENDPOINTS, pascal, type InfraConfig } from "./config.js";
+import { ENDPOINTS, REPO_ROOT, pascal, type InfraConfig } from "./config.js";
+import { ConsoleHosting } from "./console-hosting.js";
 import { HANDLER_ENTRIES, createHandler } from "./handlers.js";
 import { HistoryGateway } from "./history-gateway.js";
 
@@ -392,6 +394,19 @@ export class RiskMonitorStack extends Stack {
           authorizationScopes: [REQUIRED_SCOPE],
         },
       );
+
+    /* ---------------- Hosted operator console (S3 + CloudFront + Cognito user sign-in) ---------------- */
+    new ConsoleHosting(this, "Console", {
+      userPool,
+      domain,
+      resourceServer,
+      scope,
+      api,
+      analyzePath: "/v1/analyze",
+      tenants: cfg.tenants,
+      apiHandlers: [adapter, fallback],
+      assetDir: path.join(REPO_ROOT, "packages", "console", "dist"),
+    });
 
     /* ---------------- Per-tenant webhook keys ---------------- */
     // One secret per tenant: the EventBridge Connection sends it as x-api-key and the receiver checks it.

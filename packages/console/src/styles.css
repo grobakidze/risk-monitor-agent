@@ -138,3 +138,10 @@ td { padding: 4px 6px; border-bottom: 1px solid #f0f1f4; vertical-align: top; }
 .events li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #f0f1f4; }
 .events li.current { background: #f6f9ff; }
 .event-main { min-width: 0; }
+
+/* Hosted mode */
+.boot { padding: 40px; text-align: center; }
+.signin { display: grid; place-items: center; min-height: 80vh; }
+.signin .panel { max-width: 460px; }
+.signin h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; margin: 0 0 10px; }
+.signin .primary { margin: 12px 0; }

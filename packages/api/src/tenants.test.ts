@@ -12,6 +12,8 @@ describe("FileTenantStore", () => {
     expect((await s.findByClientId("local-acme-client"))?.tenant_id).toBe("acme-bank");
     expect((await s.findByClientId("local-globex-client"))?.tenant_id).toBe("globex-pay");
     expect(await s.findByClientId("nobody")).toBeUndefined();
+    expect((await s.findByTenantId("globex-pay"))?.client_ids).toEqual(["local-globex-client"]);
+    expect(await s.findByTenantId("local-acme-client")).toBeUndefined();
   });
 });
 
@@ -30,6 +32,10 @@ describe("DynamoTenantStore", () => {
     expect((await store.findByClientId("client-acme"))?.tenant_id).toBe("acme-bank");
     expect(mock.commandCalls(ScanCommand)).toHaveLength(2); // two pages, one load
     expect(mock.commandCalls(ScanCommand)[0]!.args[0].input).toMatchObject({ TableName: "tenants" });
+    // Lookup by tenant id (console users) shares the same cached load.
+    expect((await store.findByTenantId("globex-pay"))?.client_ids).toEqual(["client-globex"]);
+    expect(await store.findByTenantId("client-globex")).toBeUndefined();
+    expect(mock.commandCalls(ScanCommand)).toHaveLength(2);
 
     now = 61_000; // cache expired; the table is now empty
     expect(await store.findByClientId("client-acme")).toBeUndefined();

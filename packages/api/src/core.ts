@@ -31,6 +31,12 @@ export interface CoreDeps {
 export interface AnalyzeInput {
   /** Authenticated client id (verified upstream). Never taken from the body. */
   clientId: string;
+  /**
+   * Console users only: the tenant named by the single `tenant-<id>` group in the verified access token
+   * (see caller.ts). When set, the tenant is looked up by this id and clientId is NOT used for mapping
+   * (the console app client is shared by all tenants). Never taken from the body.
+   */
+  userTenantId?: string;
   rawBody: string;
   requestId: string;
   now?: number;
@@ -44,7 +50,7 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
   const budgetMs = deps.requestBudgetMs ?? DEFAULT_REQUEST_BUDGET_MS;
   const makeRunId = deps.runId ?? newRunId;
 
-  return async ({ clientId, rawBody, requestId, now = Date.now(), requestedChannel }) => {
+  return async ({ clientId, userTenantId, rawBody, requestId, now = Date.now(), requestedChannel }) => {
     const started = Date.now();
     let tenant: TenantProfile | undefined;
     let runId: string | undefined;
@@ -53,6 +59,7 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
         request_id: requestId,
         tenant_id: tenant?.tenant_id,
         run_id: runId,
+        auth: userTenantId === undefined ? "client" : "user",
         status: res.statusCode,
         duration_ms: Date.now() - started,
         ...extra,
@@ -68,10 +75,15 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
         return fail(413, "payload_too_large", `request body exceeds ${MAX_BODY_BYTES} bytes`);
       }
 
-      // 2. Tenant from the authenticated client id only. Resolved before parsing so an
-      //    unknown client learns nothing about the payload rules.
-      tenant = await deps.tenants.findByClientId(clientId);
-      if (!tenant) return fail(403, "forbidden", "client is not mapped to a tenant");
+      // 2. Tenant from the authenticated identity only: a machine client's id, or a console user's
+      //    tenant group. Resolved before parsing so an unknown caller learns nothing about the payload rules.
+      if (userTenantId !== undefined) {
+        tenant = await deps.tenants.findByTenantId(userTenantId);
+        if (!tenant) return fail(403, "forbidden", "user's tenant group does not match a tenant");
+      } else {
+        tenant = await deps.tenants.findByClientId(clientId);
+        if (!tenant) return fail(403, "forbidden", "client is not mapped to a tenant");
+      }
 
       // 2b. Release ring: server-decided, unless an internal/QA tenant explicitly requests one.
       let channel = tenant.channel;
