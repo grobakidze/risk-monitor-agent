@@ -1,6 +1,11 @@
-/** Browser side of the console: talks only to the local /api proxy (see server/proxy.ts). */
+/**
+ * Browser side of the console.
+ *   local mode:  talks only to the local /api proxy (see server/proxy.ts), which holds the credentials
+ *   hosted mode: calls POST /v1/analyze directly with the signed-in user's access token (see hosted.ts)
+ */
 import {
   AnalyzeResponseSchema,
+  CHANNEL_OVERRIDE_HEADER,
   RiskDetectedEventSchema,
   type AnalyzeResponse,
   type RiskDetectedEvent,
@@ -55,6 +60,26 @@ export const analyze = async (target: TargetId, tenant: string, channel: Channel
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+  return toOutcome(u);
+};
+
+/** Hosted mode: straight to the API. The tenant is NOT sent: the API takes it from the token. */
+export const analyzeDirect = async (apiUrl: string, accessToken: string, channel: ChannelChoice, body: unknown): Promise<AnalyzeOutcome> => {
+  const started = performance.now();
+  const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${accessToken}` };
+  if (channel) headers[CHANNEL_OVERRIDE_HEADER] = channel;
+  const res = await fetch(apiUrl, { method: "POST", headers, body: JSON.stringify(body) });
+  const text = await res.text();
+  let parsed: unknown = text;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    /* keep text */
+  }
+  return toOutcome({ status: res.status, latency_ms: Math.round(performance.now() - started), body: parsed, request_id: res.headers.get("x-request-id") });
+};
+
+const toOutcome = (u: Upstream): AnalyzeOutcome => {
   if (u.status !== 200) return { ok: false, status: u.status, latency_ms: u.latency_ms, ...describeError(u) };
   const parsed = AnalyzeResponseSchema.safeParse(u.body);
   if (!parsed.success) return { ok: false, status: u.status, latency_ms: u.latency_ms, error: "response did not match AnalyzeResponseSchema", details: z.treeifyError(parsed.error) };

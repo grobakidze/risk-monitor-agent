@@ -146,7 +146,7 @@ test.describe("console with a mocked API", () => {
     await page.getByTestId("analyze").click();
     await expect(page.getByTestId("summary")).toBeVisible();
     for (const r of api.requests) {
-      expect(new URL(r.url()).host).toBe("127.0.0.1:5173");
+      expect(new URL(r.url()).host).toBe(`127.0.0.1:${process.env.RM_E2E_PORT || 5173}`);
       expect(await r.headerValue("authorization")).toBeNull();
       expect(await r.headerValue("x-api-key")).toBeNull();
     }
