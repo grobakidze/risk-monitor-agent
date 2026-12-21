@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@risk-monitor/contracts": "*",
@@ -20,6 +21,7 @@
     "@aws-sdk/client-cloudformation": "^3.1195.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.1195.0",
     "@aws-sdk/client-secrets-manager": "^3.1195.0",
+    "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

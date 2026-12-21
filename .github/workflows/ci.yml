@@ -33,3 +33,24 @@ jobs:
         run: npm test
       - name: CDK synth with the real handlers
         run: npm run synth -w @risk-monitor/infra -- -c stubHandlers=false -c agentImage=agent
+
+  console-e2e:
+    # Playwright against the console with a mocked /api: deterministic, no Docker, no AWS.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:contracts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -w @risk-monitor/console
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: packages/console/playwright-report/
+          retention-days: 7

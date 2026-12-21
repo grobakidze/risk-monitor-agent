@@ -90,6 +90,8 @@ An operator console in React. It lets you:
 
 For the AWS back end, use credentials for the account with `AWS_REGION=eu-west-2`. Set `RM_STACK` to override the stack name.
 
+**Tests (Playwright).** `npm run test:e2e -w @risk-monitor/console` runs 12 UI tests against a mocked `/api`, so they are deterministic and run in CI on every push. They cover analysis results, schema validation, JSON editing, error and degraded states, ring selection, tenant isolation in the inbox, and that the browser never sends a credential. `RM_E2E_LOCAL=1` adds 2 end-to-end tests through the real proxy, gateway, agent and webhook on the local compose stack.
+
 ## Deploy to AWS
 
 ```bash
