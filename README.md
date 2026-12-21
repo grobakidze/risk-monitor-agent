@@ -92,6 +92,8 @@ For the AWS back end, use credentials for the account with `AWS_REGION=eu-west-2
 
 **Tests (Playwright).** `npm run test:e2e -w @risk-monitor/console` runs 12 UI tests against a mocked `/api`, so they are deterministic and run in CI on every push. They cover analysis results, schema validation, JSON editing, error and degraded states, ring selection, tenant isolation in the inbox, and that the browser never sends a credential. `RM_E2E_LOCAL=1` adds 2 end-to-end tests through the real proxy, gateway, agent and webhook on the local compose stack.
 
+**Hosted console.** The deploy also serves the same console from a private S3 bucket behind CloudFront (stack output `ConsoleUrl`), with real user sign-in through Cognito managed login (authorization code + PKCE, a public client with no secret). Each user belongs to one tenant through the Cognito group `tenant-<tenant_id>`, and the API takes the tenant from that group in the verified token, never from the request. In hosted mode the tenant is read-only and the webhook inbox is hidden, because receiver keys never go to a browser. There is one demo user per tenant (`demo-<tenant_id>`); its password is generated into Secrets Manager: `aws secretsmanager get-secret-value --secret-id risk-monitor/console-user/acme-bank --query SecretString --output text`. See [infra/lib/console-hosting.ts](infra/lib/console-hosting.ts).
+
 ## Deploy to AWS
 
 ```bash
