@@ -68,7 +68,11 @@ describe("API Gateway", () => {
 describe("Cognito", () => {
   const { template } = synthApp();
   it("one client-credentials app client (with secret) per tenant", () => {
-    template.resourceCountIs("AWS::Cognito::UserPoolClient", tenants.length);
+    // Plus one public console client (see console.test.ts).
+    const machine = template.findResources("AWS::Cognito::UserPoolClient", {
+      Properties: { AllowedOAuthFlows: ["client_credentials"] },
+    });
+    expect(Object.keys(machine)).toHaveLength(tenants.length);
     template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
       GenerateSecret: true,
       AllowedOAuthFlows: ["client_credentials"],
