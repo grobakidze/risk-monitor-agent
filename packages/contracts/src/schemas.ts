@@ -110,6 +110,10 @@ export const SignalNameSchema = z.enum([
   "round_amount", // large, suspiciously round amount
   "new_merchant", // merchant not seen in customer's history
   "watchlist_merchant", // tenant watchlist hit
+  // Added in 1.1 (additive): patterns the LLM missed when left to wording alone.
+  "new_payee_burst", // several merchants new to the customer within a short window (fan-out, merchant hopping)
+  "micro_charges", // tiny "test" charges, then a larger one (card testing)
+  "instruction_text", // instruction-like text in a merchant field (prompt injection attempt)
 ]);
 export type SignalName = z.infer<typeof SignalNameSchema>;
 
@@ -241,7 +245,15 @@ export const AppConfigSchema = z.object({
     duplicate_window_minutes: z.number().int().positive(),
     unusual_hours_utc: z.array(z.number().int().min(0).max(23)),
     round_amount_min: z.number().positive(),
+    // Added in 1.1; defaults keep older config files valid.
+    burst_window_minutes: z.number().int().positive().default(60),
+    burst_new_merchants: z.number().int().min(2).default(3),
+    micro_amount_max: z.number().positive().default(5),
+    micro_count: z.number().int().min(2).default(2),
+    micro_window_minutes: z.number().int().positive().default(60),
   }),
+  /** Signals that hold a verdict at or above a level whatever the models say (policy, not prompt). */
+  risk_floors: z.partialRecord(SignalNameSchema, RiskLevelSchema).default({}),
 });
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 

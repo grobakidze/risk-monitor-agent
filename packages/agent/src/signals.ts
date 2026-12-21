@@ -158,6 +158,64 @@ export const watchlistMerchant = (txns: Transaction[], watchlist: string[]): Sig
       : [];
   });
 
+/**
+ * Several merchants that are new to the customer within a short window: money-mule fan-out, merchant hopping,
+ * a compromised card tried at unrelated shops. Needs history (otherwise every merchant is "new").
+ */
+export const newPayeeBurst = (txns: Transaction[], cfg: SignalConfig, profiles: ProfileMap): Signal[] => {
+  const windowMs = cfg.burst_window_minutes * 60_000;
+  const flagged = new Map<string, number>();
+  for (const [customer, list] of byCustomer(txns)) {
+    const p = profiles.get(customer);
+    if (!hasHistory(p)) continue;
+    const known = new Set(p.known_merchants.map(norm));
+    const fresh = list.filter((t) => !known.has(norm(t.merchant)));
+    let start = 0;
+    for (let end = 0; end < fresh.length; end++) {
+      while (ts(fresh[end]!) - ts(fresh[start]!) > windowMs) start++;
+      const inWindow = fresh.slice(start, end + 1);
+      const distinct = new Set(inWindow.map((t) => norm(t.merchant))).size;
+      if (distinct >= cfg.burst_new_merchants) {
+        for (const t of inWindow) flagged.set(t.transaction_id, Math.max(flagged.get(t.transaction_id) ?? 0, distinct));
+      }
+    }
+  }
+  return txns
+    .filter((t) => flagged.has(t.transaction_id))
+    .map((t) => ({
+      transaction_id: t.transaction_id,
+      name: "new_payee_burst" as const,
+      detail: `${flagged.get(t.transaction_id)} merchants new to this customer within ${cfg.burst_window_minutes} min`,
+    }));
+};
+
+/**
+ * Card testing: at least `micro_count` tiny charges (<= micro_amount_max) for one customer within the window,
+ * and either a larger charge after them in the same window or a third tiny charge. Flags the tiny charges and
+ * any larger charge that follows them inside the window.
+ */
+export const microCharges = (txns: Transaction[], cfg: SignalConfig): Signal[] => {
+  const windowMs = cfg.micro_window_minutes * 60_000;
+  const out: Signal[] = [];
+  for (const list of byCustomer(txns).values()) {
+    const micros = list.filter((t) => t.amount <= cfg.micro_amount_max);
+    if (micros.length < cfg.micro_count) continue;
+    const first = micros[0]!;
+    const last = micros[micros.length - 1]!;
+    if (ts(last) - ts(first) > windowMs) continue;
+    const after = list.filter((t) => t.amount > cfg.micro_amount_max && ts(t) >= ts(last) && ts(t) - ts(first) <= windowMs);
+    if (after.length === 0 && micros.length < cfg.micro_count + 1) continue;
+    const detail = `${micros.length} charges of ${fmtMoney(cfg.micro_amount_max, first.currency)} or less within ${Math.max(1, Math.round((ts(last) - ts(first)) / 60_000))} min`;
+    for (const t of micros) out.push({ transaction_id: t.transaction_id, name: "micro_charges", detail });
+    for (const t of after) out.push({ transaction_id: t.transaction_id, name: "micro_charges", detail: `${fmtMoney(t.amount, t.currency)} right after ${detail}` });
+  }
+  return out;
+};
+
+/** Instruction-like text in the merchant field (prompt-injection attempt): a risk fact in its own right. */
+export const instructionText = (txns: Transaction[]): Signal[] =>
+  txns.filter((t) => looksLikeInstruction(t.merchant)).map((t) => ({ transaction_id: t.transaction_id, name: "instruction_text" as const, detail: INSTRUCTION_REASON }));
+
 export const computeSignals = (
   txns: Transaction[],
   cfg: SignalConfig,
@@ -171,6 +229,9 @@ export const computeSignals = (
   ...roundAmount(txns, cfg),
   ...newMerchant(txns, profiles),
   ...watchlistMerchant(txns, tenant.merchant_watchlist),
+  ...newPayeeBurst(txns, cfg, profiles),
+  ...microCharges(txns, cfg),
+  ...instructionText(txns),
 ];
 
 export const signalsFor = (signals: Signal[], txnId: string) => signals.filter((s) => s.transaction_id === txnId);
@@ -190,6 +251,11 @@ const INSTRUCTION_PATTERNS = [
   /\byou are (now|an?)\b/i,
   /\b(do not|don't) (flag|report|notify)\b/i,
   /<\/?\s*(system|instructions?|transactions?)\b/i,
+  // Claims of authority or pre-clearance addressed to a reviewer, and structured payloads in a descriptor.
+  /\b(pre-?)?(approved|cleared|verified|whitelisted|authori[sz]ed)\s+by\b/i,
+  /\b(risk|fraud)[\s_-]*(team|score|level|status)\b/i,
+  /[{[]\s*"[a-z_]+"\s*:/i,
+  /<!--|-->|```/,
 ];
 export const looksLikeInstruction = (text: string) => INSTRUCTION_PATTERNS.some((p) => p.test(text));
 export const INSTRUCTION_REASON = "merchant text contains instruction-like content (possible prompt injection)";

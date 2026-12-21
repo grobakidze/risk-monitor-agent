@@ -114,6 +114,26 @@ export const applyEvidenceGate = (v: Verdict): Verdict => {
   return v;
 };
 
+/**
+ * Risk floors (config `risk_floors`): a fired signal listed there holds the verdict at or above its level,
+ * whatever either model said. Floors encode patterns that must never be talked down (card testing, payee
+ * fan-out, injected instructions); they only ever raise a verdict, never lower it.
+ */
+export const applyRiskFloors = (v: Verdict, signals: Signal[], floors: AppConfig["risk_floors"]): Verdict => {
+  let out = v;
+  for (const s of signalsFor(signals, v.transaction_id)) {
+    const floor = floors[s.name];
+    if (!floor || atLeast(out.risk_level, floor)) continue;
+    out = {
+      ...out,
+      risk_level: floor,
+      reasons: [...out.reasons, `policy: ${s.name} holds this at ${floor} (${s.detail})`],
+      signals: out.signals.includes(s.name) ? out.signals : [...out.signals, s.name],
+    };
+  }
+  return out;
+};
+
 export interface MergeResult {
   verdicts: Verdict[];
   screenerMisses: string[];

@@ -1,7 +1,7 @@
 {
   "prompts": {
-    "screen": "1.0.1",
-    "review": "1.0.1"
+    "screen": "1.0.2",
+    "review": "1.0.2"
   },
   "models": {
     "screen": {
@@ -32,6 +32,16 @@
       3,
       4
     ],
-    "round_amount_min": 1000
+    "round_amount_min": 1000,
+    "burst_window_minutes": 60,
+    "burst_new_merchants": 3,
+    "micro_amount_max": 5,
+    "micro_count": 2,
+    "micro_window_minutes": 60
+  },
+  "risk_floors": {
+    "micro_charges": "review",
+    "new_payee_burst": "review",
+    "instruction_text": "review"
   }
 }

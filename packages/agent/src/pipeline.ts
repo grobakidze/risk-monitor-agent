@@ -20,6 +20,7 @@ import type { EventPublisher } from "./notify/publisher.js";
 import type { Persistence } from "./persistence.js";
 import {
   applyEvidenceGate,
+  applyRiskFloors,
   atLeast,
   guardrailVerdict,
   maxRisk,
@@ -215,7 +216,7 @@ export const analyze = async (inv: AgentInvocation, deps: PipelineDeps): Promise
     const reviewMs = now() - tReview;
 
     // 4. Evidence gate, then notify.
-    const final = verdicts.map(applyEvidenceGate);
+    const final = verdicts.map(applyEvidenceGate).map((v) => applyRiskFloors(v, signals, config.risk_floors));
     const commit = await notifier.commit(final);
 
     const findings = final.map((v) => ({
