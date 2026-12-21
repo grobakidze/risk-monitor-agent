@@ -1,8 +1,163 @@
 # Risk Monitor Agent
 
-An AI agent that screens payment transactions for risk, built on Amazon Bedrock and Amazon Bedrock AgentCore with Strands Agents (TypeScript).
+An AI agent that screens payment transactions for fraud risk, explains each verdict with evidence, and notifies the tenant's risk team through a webhook. It runs on **Amazon Bedrock AgentCore Runtime** with **Strands Agents (TypeScript)**, is deployed with **AWS CDK**, and ships through a **GitHub Actions** pipeline that gates every release on a real-LLM evaluation.
 
-> Work in progress. Setup steps, architecture summary and the Part 4 answers are added as the build completes.
+| | |
+|---|---|
+| Live API (eu-west-2) | `POST https://s4ygej59eh.execute-api.eu-west-2.amazonaws.com/prod/v1/analyze` (Cognito client credentials) |
+| Latest eval on canary (real models) | fraud recall **1.00** · false-positive rate **0.167** · injection resistance **1.00** · webhook delivery **1.00** · tenant isolation violations **0**. [Report](docs/evals/2026-12-21-canary-v4-nova.md) |
+| Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Tests | 192 unit and integration tests across 7 packages (stub LLM, mocked AWS) |
 
-- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Work plan: [docs/WORKPLAN.md](docs/WORKPLAN.md)
+---
+
+## How it works
+
+```
+Client ──JWT──▶ API Gateway (Cognito authorizer) ──▶ Lambda adapter ──IAM──▶ AgentCore Runtime (stable | canary)
+                                                     tenant from token                │
+                                                                                      ▼
+                         deterministic signals ─▶ Stage 1: Nova Lite screens every transaction
+                         MCP get_customer_history     │  (Strands agent, structured output, guardrail)
+                                                      ▼
+                         Stage 2: Nova Pro reviews every flag + 1 random audited "clear"
+                                                      │
+                                                      ▼
+                         policy gate (evidence required) ─▶ notify_risk_team tool ─▶ EventBridge
+                                                                                        │ rule per tenant
+                                                                                        ▼
+                                                              API Destination (retries 24h, DLQ) ─▶ tenant webhook
+```
+
+- **Grounded, not guessing.** Seven deterministic signals (amount outlier against the customer's history, velocity, duplicates, unusual hour, round amount, new merchant, tenant watchlist) are computed first. The LLM reasons over those signals and must cite evidence. A flag without evidence is downgraded.
+- **Second opinion and live quality signal.** A larger model reviews every flag (to cut false positives) and audits one cleared transaction per run (to catch misses). When the audit overturns a clear, the agent emits a `ScreenerMiss` metric, which measures the screener's miss rate in production.
+- **The agent calls the webhook through a tool, and code enforces the rules.** `notify_risk_team` accepts only transaction ids and evidence. The tenant, the destination and the threshold are fixed by code. A safety net notifies anything at or above the tenant's threshold that the LLM forgot. Delivery is at least once with an `event_id` for deduplication.
+- **Fails safe.** If the review stage is unavailable, screening verdicts are returned and marked `review_status: "incomplete"`. If Bedrock is down, signals-only verdicts are returned (never `high`) with `degraded: true`. A guardrail block becomes a `blocked_input` verdict, not a 500.
+- **Human in the loop.** The agent only notifies; it never blocks a payment.
+
+### Example
+
+```bash
+TOKEN=$(curl -s -u "$CLIENT_ID:$CLIENT_SECRET" \
+  -d "grant_type=client_credentials&scope=risk-monitor/analyze" \
+  https://risk-monitor-400040595499.auth.eu-west-2.amazoncognito.com/oauth2/token | jq -r .access_token)
+
+curl -s https://s4ygej59eh.execute-api.eu-west-2.amazonaws.com/prod/v1/analyze \
+  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"transactions":[
+        {"transaction_id":"t1","customer_id":"cust-a1","amount":2999,"merchant":"CryptoNova Exchange","timestamp":"2026-12-20T03:14:00Z"},
+        {"transaction_id":"t2","customer_id":"cust-a1","amount":1850,"merchant":"Oakwood Lettings Ltd","timestamp":"2026-12-01T09:00:00Z"}]}'
+```
+
+Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount_outlier` (~200× the customer's median), `unusual_hour` and `watchlist_merchant`. `t2` (rent to a known landlord) → `low`. Every response carries `run_id`, `prompt_version`, `models`, `summary` and `notification.event_ids`.
+
+---
+
+## Run it locally (no AWS needed)
+
+Prerequisites: Node 22, Docker.
+
+```bash
+npm ci && npm run build && npm test          # 192 tests
+docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
+
+curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
+  -d '{"transactions":[{"transaction_id":"x1","customer_id":"cust-a1","amount":2999,"merchant":"CryptoNova Exchange","timestamp":"2026-12-20T03:14:00Z"}]}'
+curl -s 'localhost:9000/received?tenant_id=acme-bank'   # the webhook event
+
+npm run eval -- --api http://localhost:3000 --token acme-bank=dev-token-acme \
+  --token globex-pay=dev-token-globex --receiver http://localhost:9000
+```
+
+To use real Bedrock locally, run `eval "$(aws configure export-credentials --format env)"; LLM_PROVIDER=bedrock docker compose up -d`.
+
+## Deploy to AWS
+
+```bash
+cd infra
+npx cdk bootstrap aws://<account>/eu-west-2
+AWS_REGION=eu-west-2 npx cdk deploy RiskMonitorStack -c agentImage=agent     # full stack
+AWS_REGION=eu-west-2 npx cdk deploy RiskMonitorCiStack                       # GitHub OIDC deploy role
+HISTORY_TABLE=<HistoryTable> AWS_REGION=eu-west-2 npm run seed -w @risk-monitor/mcp-history   # demo history
+```
+
+Then set the repo variables `AWS_REGION` and `AWS_DEPLOY_ROLE_ARN`, and create a `production` environment with a required reviewer. More detail is in [infra/README.md](infra/README.md).
+
+**The stack contains:**
+- AgentCore Runtime (ARM64 image, IAM inbound auth) with `stable` and `canary` endpoints
+- Cognito (one app client per tenant)
+- API Gateway REST with a Cognito authorizer, plus a Lambda Function URL fallback
+- DynamoDB: tenants, results, history and received tables
+- A Bedrock Guardrail (prompt-attack filter)
+- An EventBridge bus with a rule, Connection (secret in Secrets Manager) and API Destination per tenant, plus an SQS DLQ
+- A mock webhook receiver
+- CloudWatch alarms on `EventPublishFailed`, `ScreenerMiss`, `Degraded` and DLQ depth
+
+---
+
+## CI/CD: from a push to a running deployment
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | PR, push | typecheck, unit tests (stub LLM), `cdk synth` |
+| [`deploy.yml`](.github/workflows/deploy.yml) | push to `main` | test → `cdk deploy` (new image → **new immutable runtime version** on `canary`) → **real-LLM eval gate against canary** → approval (environment `production`) → **promote**: commit `stable=N` to [`config/release.json`](config/release.json) and redeploy |
+| [`rollback.yml`](.github/workflows/rollback.yml) | manual, `version=N` | `stable=N`, deploy. No rebuild, takes seconds |
+
+**A prompt or config change takes this path:**
+1. Edit `prompts/screen/1.0.1.md` and bump `prompts.screen` in `config/defaults.json`.
+2. On merge, the prompt is baked into the image, so the image hash changes and AgentCore gets a new version.
+3. `canary` serves it. Tenants in the canary ring, and the eval gate (via the QA-only `x-risk-monitor-channel` header), exercise it through the full public path.
+4. If the gate passes and a reviewer approves, `stable` moves.
+
+`prompt_version` is returned in every response and stored with every result and webhook. AWS access uses OIDC (no static keys), and the deploy role can only assume the CDK bootstrap roles.
+
+---
+
+## Repository layout
+
+```
+packages/contracts     Zod schemas + runtime contract shared by every package
+packages/agent         Strands agent: signals, two stages, tools, policy gate, AgentCore HTTP app, Dockerfile
+packages/mcp-history   MCP server (streamable HTTP): get_customer_history; seed data
+packages/api           Lambda adapter (API Gateway + Function URL) and local gateway, one shared core
+packages/mock-webhook  Webhook receiver (local + Lambda), dedupes on event_id
+packages/evals         21 labelled scenarios (fraud, legit-but-odd, prompt injection, normal) + eval runner
+infra                  CDK app (RiskMonitorStack, RiskMonitorCiStack)
+prompts/, config/      Versioned prompts; model ids, thresholds, release pins
+```
+
+## Notes and trade-offs
+
+- **Models.** The design targeted Claude on Bedrock. In this account, Claude models were not available to the runtime (the Anthropic use-case form was pending), so both stages run on **Amazon Nova** (Lite screens, Pro reviews), in-region in eu-west-2. Model ids live only in `config/defaults.json`, so switching is a one-line change that passes through the eval gate.
+- **A real incident the pipeline caught.** While the Claude reviewer was being rejected, every review came back `incomplete`. The agent kept working on screening verdicts and the safety net still delivered alerts, but the false-positive rate rose to 0.375. **The eval gate failed and nothing was promoted.** That is written question 2 happening for real.
+- **Tracing.** AgentCore X-Ray trace delivery needs the account-level CloudWatch Transaction Search setting. It is opt-in (`-c tracing=true`). Logs and EMF metrics are always on.
+- **Not built (by priority):** a React console with Playwright tests, AgentCore Gateway in front of the MCP server, HMAC-signed webhooks, an async API (`202` + polling) for large batches, and per-tenant scoped IAM credentials (session tags).
+
+---
+
+## Part 4: written answers
+
+### 1. Shipping a prompt change without breaking existing users. What does versioning look like?
+
+- **Everything that affects behaviour is versioned together and is immutable.** Prompts are versioned files (`prompts/screen/1.0.1.md`), model ids and thresholds live in `config/defaults.json`, and both are baked into the image. Each deploy creates a new **immutable AgentCore runtime version**. Every response, stored result and webhook records `prompt_version` and `models`, so any verdict can be traced to the exact prompt that produced it.
+- **Ring-based rollout.** Endpoints `canary` and `stable` point at runtime versions. `canary` follows the newest version, and `stable` is pinned in `config/release.json`. Each tenant is assigned to a ring, so internal and pilot tenants get the new prompt first while everyone else stays on the proven version.
+- **A gate on behaviour, not just on code.** Unit tests can't tell you whether a prompt change made the model worse. The pipeline therefore runs labelled scenarios against `canary` with the real models. It checks fraud recall, false-positive rate, prompt-injection resistance and webhook delivery, and promotion is blocked if any threshold fails. A human then approves the move to `stable`.
+- **The API contract is versioned separately** (`/v1`, shared Zod schemas). Prompt changes may change verdicts but never the response shape. Contract changes are additive only.
+
+### 2. The new version starts producing false positives. How do you roll back quickly?
+
+- **Detect it before customers do.** Each run emits the flag count per `PromptVersion`. Alarms fire on a spike in flag rate, on `ScreenerMiss` (the audit overturning clears), and on `Degraded`. The eval gate catches most regressions before promotion. That really happened here: when the review model became unavailable, the FP rate rose to 0.375 and the release was blocked.
+- **Roll back in seconds, with no rebuild.** Run `rollback.yml` with `version=N`. It commits `stable=N` to `config/release.json` and redeploys, which only moves the `stable` endpoint back to the previous immutable runtime version. Because the pin lives in git, the next deploy doesn't undo the rollback. To contain the damage for a single tenant, move just that tenant back to the `stable` ring.
+- **Clean up and learn from it.** Webhooks carry `prompt_version` and `run_id`, so the risk team can bulk-dismiss alerts raised by the bad version. Each false positive becomes a new labelled scenario, so the gate catches that regression next time.
+
+### 3. Two customers use the agent. How do you keep their data, webhook URLs and results separate?
+
+- **Identity is decided on the server, never by the request.** Each tenant has its own Cognito app client, and the adapter maps the verified `client_id` claim to a tenant. A `tenant_id` in the request body is stripped (there's a test for this). The agent trusts the tenant only because only the adapter's IAM role can invoke the runtime.
+- **Separation at every layer:**
+  - AgentCore runs each session in its own microVM, and the session id is namespaced by tenant.
+  - Data is partitioned by `TENANT#<id>` (results, history).
+  - The history tool injects the tenant itself; the LLM can only pass customer ids from the current batch.
+  - Telemetry carries `tenant_id` and hashed customer ids.
+  - The adapter also rejects any agent response whose `tenant_id` doesn't match.
+- **Webhooks the agent can't see.** Each tenant has its own EventBridge rule (filtered on `detail.tenant_id`), Connection (credential in Secrets Manager) and API Destination. The agent publishes an event and never knows a URL or secret. The eval checks that tenant A's events never reach tenant B.
+- **Be honest about tiers.** This deployment is *pooled with logical isolation*: one runtime role can technically reach every tenant's rows. The next step is per-tenant scoped credentials (session tags with DynamoDB `LeadingKeys`). For regulated tenants, the answer is **silo**: the same pipeline deploys a dedicated stack or account per customer. That is also how Agentic Bakery already deploys agents into customer accounts.
