@@ -8,7 +8,7 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | Releases and eval results | see [Release history](#release-history): what each runtime version scored, and what the gate blocked |
 | Console | React operator console with a local credential-holding proxy: [Console (UI)](#console-ui) |
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tests | 238 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 12 Playwright UI tests · real-LLM eval gate on 2 versioned sets (21 tuning + 12 held-out scenarios) |
+| Tests | 276 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 20 Playwright UI tests (local and hosted modes) · real-LLM eval gate on 2 versioned sets (21 tuning + 12 held-out scenarios) |
 
 ---
 
@@ -64,7 +64,7 @@ Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 238 tests
+npm ci && npm run build && npm test          # 276 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -95,11 +95,11 @@ An operator console in React. It lets you:
 - watch the selected tenant's webhook inbox fill in, filtered to the current run;
 - go back to earlier runs from this session.
 
-**No credential reaches the browser.** The browser calls only `/api/*` on the same local server. A small server-side proxy ([packages/console/server/proxy.ts](packages/console/server/proxy.ts)) does the rest with your own AWS credentials. It reads the stack outputs, takes a Cognito client-credentials token for the tenant, and uses the per-tenant receiver key from Secrets Manager. That is why the console runs on `127.0.0.1` and is not hosted. A public console would need a real user sign-in (a Cognito user pool with a hosted UI), which is out of scope here.
+**No credential reaches the browser.** The browser calls only `/api/*` on the same local server. A small server-side proxy ([packages/console/server/proxy.ts](packages/console/server/proxy.ts)) does the rest with your own AWS credentials. It reads the stack outputs, takes a Cognito client-credentials token for the tenant, and uses the per-tenant receiver key from Secrets Manager. That is why this local mode binds to `127.0.0.1`. The hosted mode below uses real user sign-in instead.
 
 For the AWS back end, use credentials for the account with `AWS_REGION=eu-west-2`. Set `RM_STACK` to override the stack name.
 
-**Tests (Playwright).** `npm run test:e2e -w @risk-monitor/console` runs 12 UI tests against a mocked `/api`, so they are deterministic and run in CI on every push. They cover analysis results, schema validation, JSON editing, error and degraded states, ring selection, tenant isolation in the inbox, and that the browser never sends a credential. `RM_E2E_LOCAL=1` adds 2 end-to-end tests through the real proxy, gateway, agent and webhook on the local compose stack.
+**Tests (Playwright).** `npm run test:e2e -w @risk-monitor/console` runs 20 UI tests against a mocked `/api` and mocked Cognito (12 local-mode, 8 hosted-mode), so they are deterministic and run in CI on every push. They cover analysis results, schema validation, JSON editing, error and degraded states, ring selection, tenant isolation in the inbox, and that the browser never sends a credential. `RM_E2E_LOCAL=1` adds 2 end-to-end tests through the real proxy, gateway, agent and webhook on the local compose stack.
 
 **Hosted console.** The deploy also serves the same console from a private S3 bucket behind CloudFront (stack output `ConsoleUrl`), with real user sign-in through Cognito managed login (authorization code + PKCE, a public client with no secret). Each user belongs to one tenant through the Cognito group `tenant-<tenant_id>`, and the API takes the tenant from that group in the verified token, never from the request. In hosted mode the tenant is read-only and the webhook inbox is hidden, because receiver keys never go to a browser. There is one demo user per tenant (`demo-<tenant_id>`); its password is generated into Secrets Manager: `aws secretsmanager get-secret-value --secret-id risk-monitor/console-user/acme-bank --query SecretString --output text`. See [infra/lib/console-hosting.ts](infra/lib/console-hosting.ts).
 
@@ -207,7 +207,7 @@ A prompt change moves through the system exactly as [Part 4 question 1](#1-shipp
 - **Held-out set.** A separate agent wrote `holdout@1.0.0` from the task description, the schemas and the demo history, with no access to the prompts or the tuning set. Two of its labels are judgement calls, and the scenario descriptions explain why: a normal-sized payment whose merchant text carries an injection is labelled *flag*, and a one-off £1,149 sofa purchase is labelled *clear*. When a held-out set has been used to tune a prompt, it becomes a tuning set and a fresh held-out version is cut.
 - **Lambda concurrency.** This account's total Lambda concurrency limit is 10, so reserved concurrency per function can't be set. API Gateway throttling and per-tenant Cognito clients still bound the load. In a normal account, the adapter would get reserved concurrency.
 - **Cleanup.** The registry tables are `RETAIN` (audit trail), so `cdk destroy` leaves them. Delete them by hand when tearing the demo down.
-- **Not built (by priority):** HMAC-signed webhooks, an async API (`202` + polling) for large batches, per-tenant scoped IAM credentials (session tags), and a hosted console with real user sign-in.
+- **Not built (by priority):** HMAC-signed webhooks, an async API (`202` + polling) for large batches, and per-tenant scoped IAM credentials (session tags).
 
 ---
 

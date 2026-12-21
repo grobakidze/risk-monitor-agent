@@ -59,5 +59,5 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
           npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS 2>&1 \
-            | sed -E 's#https://[a-z0-9]+\.lambda-url\.[^ ]*#<lambda-url hidden>#g'
+            | sed -E -e 's#https://[a-z0-9]+\.lambda-url\.[^ ]*#<lambda-url hidden>#g' -e 's#https://[a-z0-9]+\.cloudfront\.net[^ ]*#<console-url hidden>#g'
       - run: echo "### Rolled back stable to runtime v$VERSION" >> "$GITHUB_STEP_SUMMARY"
