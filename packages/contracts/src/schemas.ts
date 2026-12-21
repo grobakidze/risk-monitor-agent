@@ -250,6 +250,7 @@ export type ReleaseConfig = z.infer<typeof ReleaseConfigSchema>;
 export const ErrorCodeSchema = z.enum([
   "unauthorized",
   "forbidden",
+  "not_found",
   "validation_error",
   "batch_too_large",
   "payload_too_large",

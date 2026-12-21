@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/cdk.out
+**/coverage
+.git
+*.pdf
+.env
+.env.*
+infra
+packages/console
+packages/e2e
+packages/evals/reports
+docs

@@ -13,3 +13,6 @@ coverage/
 playwright-report/
 test-results/
 evals/reports/*.local.json
+
+# Agent worktrees
+.claude/

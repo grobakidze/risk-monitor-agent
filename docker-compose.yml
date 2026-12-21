@@ -1,0 +1,83 @@
+# Local stack: same agent image as AgentCore, plus local stand-ins for AWS pieces.
+# Default is the deterministic stub LLM. For real Bedrock:
+#   LLM_PROVIDER=bedrock AWS_PROFILE=<profile> docker compose up --build
+name: risk-monitor
+
+x-node-base: &node-base
+  image: node:22-slim
+  working_dir: /repo
+  volumes: [".:/repo"]
+
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
+    ports: ["8000:8000"]
+
+  # Creates the local tables, then seeds demo customer history.
+  init-db:
+    <<: *node-base
+    depends_on: [dynamodb-local]
+    environment:
+      AWS_REGION: eu-west-2
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      DYNAMODB_ENDPOINT: http://dynamodb-local:8000
+      HISTORY_TABLE: risk-monitor-history
+      RESULTS_TABLE: risk-monitor-results
+    command: ["sh", "-c", "npm run seed -w @risk-monitor/mcp-history -- --create-tables"]
+    restart: "no"
+
+  mcp-history:
+    <<: *node-base
+    depends_on: [init-db]
+    environment:
+      AWS_REGION: eu-west-2
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      DYNAMODB_ENDPOINT: http://dynamodb-local:8000
+      HISTORY_TABLE: risk-monitor-history
+      HOST: 0.0.0.0
+    command: ["npm", "run", "start", "-w", "@risk-monitor/mcp-history"]
+    ports: ["8081:8081"]
+
+  mock-webhook:
+    <<: *node-base
+    command: ["node", "packages/mock-webhook/dist/local-server.js"]
+    ports: ["9000:9000"]
+
+  agent:
+    build:
+      context: .
+      dockerfile: packages/agent/Dockerfile
+    depends_on: [mcp-history, mock-webhook]
+    environment:
+      AWS_REGION: ${AWS_REGION:-eu-west-2}
+      AWS_PROFILE: ${AWS_PROFILE:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-stub}
+      SCREEN_MODEL_ID: ${SCREEN_MODEL_ID:-}
+      REVIEW_MODEL_ID: ${REVIEW_MODEL_ID:-}
+      EVENTS_MODE: local
+      LOCAL_WEBHOOK_BASE_URL: http://mock-webhook:9000/webhook
+      MCP_EMBEDDED: "false"
+      MCP_HISTORY_URL: http://mcp-history:8081/mcp
+      DYNAMODB_ENDPOINT: http://dynamodb-local:8000
+      HISTORY_TABLE: risk-monitor-history
+      RESULTS_TABLE: risk-monitor-results
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+    volumes: ["${HOME}/.aws:/home/node/.aws:ro"]
+    ports: ["8080:8080"]
+
+  gateway:
+    <<: *node-base
+    depends_on: [agent]
+    environment:
+      INVOKE_MODE: http
+      AGENT_HTTP_URL: http://agent:8080
+      TENANTS_SOURCE: file
+      TENANTS_FILE: /repo/config/tenants.local.json
+      LOCAL_TOKENS: '{"dev-token-acme":"local-acme-client","dev-token-globex":"local-globex-client"}'
+    command: ["node", "packages/api/dist/local-gateway.js"]
+    ports: ["3000:3000"]
