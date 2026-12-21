@@ -43,6 +43,7 @@ import {
 import { AgentRuntime } from "./agent-runtime.js";
 import { ENDPOINTS, pascal, type InfraConfig } from "./config.js";
 import { HANDLER_ENTRIES, createHandler } from "./handlers.js";
+import { HistoryGateway } from "./history-gateway.js";
 
 export interface RiskMonitorStackProps extends StackProps {
   config: InfraConfig;
@@ -90,6 +91,15 @@ export class RiskMonitorStack extends Stack {
         [AGENT_ENV.GUARDRAIL_VERSION]: full.guardrailVersion.attrVersion,
       });
     }
+    // Customer history via AgentCore Gateway (lib/history-gateway.ts); `-c historyMode=embedded` falls back.
+    const historyGateway =
+      full && cfg.historyMode === "gateway"
+        ? new HistoryGateway(this, "HistoryGateway", { historyTable: full.history, stubHandlers: cfg.stubHandlers })
+        : undefined;
+    if (historyGateway) {
+      agentEnv[AGENT_ENV.HISTORY_MODE] = "gateway";
+      agentEnv[AGENT_ENV.HISTORY_GATEWAY_URL] = historyGateway.url;
+    }
 
     this.agent = new AgentRuntime(this, "Agent", {
       agentImage: cfg.agentImage,
@@ -99,6 +109,7 @@ export class RiskMonitorStack extends Stack {
       tracing: cfg.tracing,
     });
     const runtimeRole = this.agent.role;
+    historyGateway?.grantInvoke(runtimeRole);
 
     if (full) {
       runtimeRole.addToPrincipalPolicy(

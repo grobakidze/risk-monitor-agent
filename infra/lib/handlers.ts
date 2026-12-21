@@ -13,6 +13,7 @@ export const HANDLER_ENTRIES = {
   apiGateway: "packages/api/src/lambda.ts",
   functionUrl: "packages/api/src/function-url.ts",
   mockWebhook: "packages/mock-webhook/src/lambda.ts",
+  historyTool: "packages/mcp-history/src/lambda.ts",
 } as const;
 
 export interface HandlerProps {
