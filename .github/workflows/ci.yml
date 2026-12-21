@@ -1,0 +1,35 @@
+# CI: every pull request and every push to main.
+# No AWS credentials: cdk synth is environment-agnostic and bundles the real Lambda handlers.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build workspaces (contracts dist is needed by Lambda bundling)
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests (stub LLM, CDK assertions)
+        run: npm test
+      - name: CDK synth with the real handlers
+        run: npm run synth -w @risk-monitor/infra -- -c stubHandlers=false -c agentImage=agent

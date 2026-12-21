@@ -6,7 +6,8 @@ import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import type { AnalyzeHandler } from "./core.js";
 import { defaultAnalyzeHandler } from "./env.js";
 import { errorResult } from "./errors.js";
-import { decodeBody, newRequestId } from "./http-util.js";
+import { CHANNEL_OVERRIDE_HEADER } from "@risk-monitor/contracts";
+import { decodeBody, header, newRequestId } from "./http-util.js";
 
 export const clientIdFromRestEvent = (event: APIGatewayProxyEvent): string | undefined => {
   // Cognito user pool authorizer exposes token claims under authorizer.claims.
@@ -25,6 +26,7 @@ export const createRestHandler =
       clientId,
       rawBody: decodeBody(event.body, event.isBase64Encoded),
       requestId,
+      requestedChannel: header(event.headers, CHANNEL_OVERRIDE_HEADER),
     });
   };
 

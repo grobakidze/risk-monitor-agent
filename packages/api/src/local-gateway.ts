@@ -4,7 +4,7 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
-import { API_ENV, PORTS } from "@risk-monitor/contracts";
+import { API_ENV, CHANNEL_OVERRIDE_HEADER, PORTS } from "@risk-monitor/contracts";
 import { MAX_BODY_BYTES, type AnalyzeHandler } from "./core.js";
 import { defaultAnalyzeHandler } from "./env.js";
 import { errorResult, type HttpResult } from "./errors.js";
@@ -56,7 +56,7 @@ export const createGateway = ({ tokens, analyze }: GatewayOptions): Server =>
         ? {
             "access-control-allow-origin": origin,
             "access-control-allow-methods": "POST, GET, OPTIONS",
-            "access-control-allow-headers": "authorization, content-type",
+            "access-control-allow-headers": `authorization, content-type, ${CHANNEL_OVERRIDE_HEADER}`,
             "access-control-expose-headers": "x-request-id",
             "access-control-max-age": "600",
             vary: "origin",
@@ -94,7 +94,14 @@ export const createGateway = ({ tokens, analyze }: GatewayOptions): Server =>
         }
         throw err;
       }
-      send(await analyze()({ clientId, rawBody, requestId }));
+      send(
+        await analyze()({
+          clientId,
+          rawBody,
+          requestId,
+          requestedChannel: req.headers[CHANNEL_OVERRIDE_HEADER] as string | undefined,
+        }),
+      );
     } catch {
       send(errorResult(500, "internal", "internal error", requestId));
     }

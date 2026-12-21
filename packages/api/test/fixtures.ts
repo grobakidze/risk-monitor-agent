@@ -7,6 +7,7 @@ export const acme: TenantProfile = {
   channel: "stable",
   notify_threshold: "high",
   merchant_watchlist: ["crypto"],
+  allow_channel_override: false,
 };
 export const globex: TenantProfile = {
   tenant_id: "globex-pay",
@@ -15,6 +16,7 @@ export const globex: TenantProfile = {
   channel: "canary",
   notify_threshold: "review",
   merchant_watchlist: [],
+  allow_channel_override: false,
 };
 
 export const txn = (id = "t-1", extra: Record<string, unknown> = {}) => ({

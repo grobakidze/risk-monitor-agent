@@ -4,7 +4,7 @@
  */
 import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from "aws-lambda";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
-import { API_ENV } from "@risk-monitor/contracts";
+import { API_ENV, CHANNEL_OVERRIDE_HEADER } from "@risk-monitor/contracts";
 import type { AnalyzeHandler } from "./core.js";
 import { defaultAnalyzeHandler } from "./env.js";
 import { errorResult, type HttpResult } from "./errors.js";
@@ -60,6 +60,7 @@ export const createFunctionUrlHandler = (
       clientId,
       rawBody: decodeBody(event.body, event.isBase64Encoded),
       requestId,
+      requestedChannel: header(event.headers, CHANNEL_OVERRIDE_HEADER),
     });
   };
 };

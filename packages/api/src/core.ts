@@ -1,6 +1,7 @@
 import {
   AnalyzeRequestSchema,
   AnalyzeResponseSchema,
+  ChannelSchema,
   MAX_BATCH,
   newRunId,
   type AgentInvocation,
@@ -33,6 +34,8 @@ export interface AnalyzeInput {
   rawBody: string;
   requestId: string;
   now?: number;
+  /** Value of CHANNEL_OVERRIDE_HEADER, if sent. Honoured only for tenants with allow_channel_override. */
+  requestedChannel?: string;
 }
 
 export type AnalyzeHandler = (input: AnalyzeInput) => Promise<HttpResult>;
@@ -41,7 +44,7 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
   const budgetMs = deps.requestBudgetMs ?? DEFAULT_REQUEST_BUDGET_MS;
   const makeRunId = deps.runId ?? newRunId;
 
-  return async ({ clientId, rawBody, requestId, now = Date.now() }) => {
+  return async ({ clientId, rawBody, requestId, now = Date.now(), requestedChannel }) => {
     const started = Date.now();
     let tenant: TenantProfile | undefined;
     let runId: string | undefined;
@@ -69,6 +72,17 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
       //    unknown client learns nothing about the payload rules.
       tenant = await deps.tenants.findByClientId(clientId);
       if (!tenant) return fail(403, "forbidden", "client is not mapped to a tenant");
+
+      // 2b. Release ring: server-decided, unless an internal/QA tenant explicitly requests one.
+      let channel = tenant.channel;
+      if (requestedChannel !== undefined && requestedChannel !== "") {
+        const requested = ChannelSchema.safeParse(requestedChannel);
+        if (!requested.success) return fail(400, "validation_error", "unknown release channel");
+        if (!tenant.allow_channel_override) {
+          return fail(403, "forbidden", "this tenant may not choose a release channel");
+        }
+        channel = requested.data;
+      }
 
       // 3. JSON.
       let json: unknown;
@@ -101,7 +115,7 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
         run_id: runId,
         tenant: {
           tenant_id: tenant.tenant_id,
-          channel: tenant.channel,
+          channel,
           notify_threshold: tenant.notify_threshold,
           merchant_watchlist: tenant.merchant_watchlist,
         },
@@ -127,7 +141,8 @@ export const createAnalyzeHandler = (deps: CoreDeps): AnalyzeHandler => {
           body: JSON.stringify(response.data),
         },
         {
-          channel: tenant.channel,
+          channel,
+          channel_overridden: channel !== tenant.channel,
           txn_count: invocation.transactions.length,
           flagged: response.data.summary.flagged,
           highest_risk: response.data.summary.highest_risk,

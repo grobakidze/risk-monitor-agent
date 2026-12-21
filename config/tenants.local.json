@@ -2,17 +2,26 @@
   {
     "tenant_id": "acme-bank",
     "display_name": "Acme Bank (demo)",
-    "client_ids": ["local-acme-client"],
+    "client_ids": [
+      "local-acme-client"
+    ],
     "channel": "stable",
     "notify_threshold": "high",
-    "merchant_watchlist": ["crypto", "gift card"]
+    "merchant_watchlist": [
+      "crypto",
+      "gift card"
+    ],
+    "allow_channel_override": true
   },
   {
     "tenant_id": "globex-pay",
     "display_name": "Globex Pay (demo)",
-    "client_ids": ["local-globex-client"],
+    "client_ids": [
+      "local-globex-client"
+    ],
     "channel": "canary",
     "notify_threshold": "review",
-    "merchant_watchlist": []
+    "merchant_watchlist": [],
+    "allow_channel_override": true
   }
 ]

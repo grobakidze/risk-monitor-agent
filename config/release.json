@@ -1,5 +1,5 @@
 {
   "stable": "1",
-  "canary": "1",
-  "notes": "Source of truth for AgentCore endpoint -> runtime version. Promote/rollback by editing this file."
+  "canary": "latest",
+  "notes": "stable = pinned AgentCore runtime version (promote/rollback by editing this). canary = 'latest' tracks the newest version created by each deploy."
 }

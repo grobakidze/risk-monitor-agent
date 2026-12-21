@@ -51,6 +51,7 @@ export type RiskLevel = z.infer<typeof RiskLevelSchema>;
 export const RISK_ORDER: Record<RiskLevel, number> = { none: 0, low: 1, review: 2, high: 3 };
 
 export const ChannelSchema = z.enum(["stable", "canary"]);
+export const CHANNEL_OVERRIDE_HEADER = "x-risk-monitor-channel";
 export type Channel = z.infer<typeof ChannelSchema>;
 
 /** Stored in DynamoDB `tenants` (AWS) or config/tenants.local.json (local). No secrets here. */
@@ -64,6 +65,12 @@ export const TenantProfileSchema = z.object({
   notify_threshold: RiskLevelSchema.default("high"),
   /** Merchants (case-insensitive substring) the tenant wants treated as a signal. */
   merchant_watchlist: z.array(z.string()).default([]),
+  /**
+   * Internal / QA tenants only: may request a release ring per call with the
+   * CHANNEL_OVERRIDE_HEADER (used by the eval gate to test canary before promotion).
+   * Customer tenants keep this false, so their ring is decided by the server alone.
+   */
+  allow_channel_override: z.boolean().default(false),
 });
 export type TenantProfile = z.infer<typeof TenantProfileSchema>;
 

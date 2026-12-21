@@ -10,7 +10,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import {
   AnalyzeResponseSchema,
+  CHANNEL_OVERRIDE_HEADER,
+  ChannelSchema,
   TenantProfileSchema,
+  type Channel,
   type RiskLevel,
 } from "@risk-monitor/contracts";
 import { ClientCredentialsTokens, StaticTokens, parseClient, splitPair, type TokenProvider } from "./auth.js";
@@ -41,11 +44,14 @@ export interface EvalOptions {
   notifyThresholds: Record<string, RiskLevel>;
   webhookWaitMs: number;
   requestTimeoutMs: number;
+  /** Release ring to test (sent as CHANNEL_OVERRIDE_HEADER; needs allow_channel_override tenants). */
+  channel?: Channel;
 }
 
 const USAGE = `Usage: npm run eval -- --api <baseUrl> (--token <tenant>=<bearer> ... | --token-url <url> --client <tenant>=<id>:<secret> ...)
   [--receiver <mock receiver base url>] [--thresholds <json|file>] [--out <dir>] [--filter <tag|scenario id>]
-  [--concurrency <n>] [--scenarios <file>] [--tenants <tenants.json>] [--webhook-wait <seconds>] [--scope <scope>]`;
+  [--concurrency <n>] [--scenarios <file>] [--tenants <tenants.json>] [--webhook-wait <seconds>] [--scope <scope>]
+  [--channel stable|canary]   test a specific release ring (eval gate uses canary)`;
 
 export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
   const { values } = parseArgs({
@@ -65,6 +71,7 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
       tenants: { type: "string" },
       "webhook-wait": { type: "string", default: "30" },
       "request-timeout": { type: "string", default: "90" },
+      channel: { type: "string" },
       help: { type: "boolean" },
     },
     allowPositionals: false,
@@ -94,7 +101,10 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
   const concurrency = Number(values.concurrency);
   if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error("--concurrency must be a positive integer");
 
+  const channel = values.channel ? ChannelSchema.parse(values.channel) : undefined;
+
   return {
+    ...(channel ? { channel } : {}),
     api: values.api.replace(/\/+$/, ""),
     tokens,
     ...(values.receiver ? { receiver: values.receiver.replace(/\/+$/, "") } : {}),
@@ -125,7 +135,7 @@ export const mapPool = async <T, R>(items: T[], n: number, fn: (t: T) => Promise
 
 export const runScenario = async (
   s: Scenario,
-  opts: Pick<EvalOptions, "api" | "tokens" | "requestTimeoutMs">,
+  opts: Pick<EvalOptions, "api" | "tokens" | "requestTimeoutMs" | "channel">,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ScenarioRun> => {
   const started = performance.now();
@@ -133,7 +143,7 @@ export const runScenario = async (
     const token = await opts.tokens.token(s.tenant);
     const res = await fetchImpl(`${opts.api}/v1/analyze`, {
       method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-request-id": `eval-${s.id}-${Date.now()}` },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-request-id": `eval-${s.id}-${Date.now()}`, ...(opts.channel ? { [CHANNEL_OVERRIDE_HEADER]: opts.channel } : {}) },
       body: JSON.stringify({ ...(s.extra_body ?? {}), transactions: s.transactions }),
       signal: AbortSignal.timeout(opts.requestTimeoutMs),
     });
