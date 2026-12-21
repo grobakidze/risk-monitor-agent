@@ -1,0 +1,16 @@
+{
+  "name": "@risk-monitor/evals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "eval": "node dist/run.js"
+  },
+  "dependencies": {
+    "@risk-monitor/contracts": "*",
+    "zod": "^4.6.7"
+  }
+}
