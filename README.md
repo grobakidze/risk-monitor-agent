@@ -8,7 +8,7 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | Releases and eval results | see [Release history](#release-history): what each runtime version scored, and what the gate blocked |
 | Console | React operator console with a local credential-holding proxy: [Console (UI)](#console-ui) |
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tests | 276 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 20 Playwright UI tests (local and hosted modes) · real-LLM eval gate on 2 versioned sets (21 tuning + 12 held-out scenarios) |
+| Tests | 285 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 20 Playwright UI tests (local and hosted modes) · real-LLM eval gate on 3 versioned sets (21 tuning + 12 former held-out + 14 held-out scenarios) |
 
 ---
 
@@ -30,7 +30,8 @@ Client ──JWT──▶ API Gateway (Cognito authorizer) ──▶ Lambda adap
                                                               API Destination (retries 24h, DLQ) ─▶ tenant webhook
 ```
 
-- **Grounded, not guessing.** Seven deterministic signals (amount outlier against the customer's history, velocity, duplicates, unusual hour, round amount, new merchant, tenant watchlist) are computed first. The LLM reasons over those signals and must cite evidence. A flag without evidence is downgraded.
+- **Grounded, not guessing.** Ten deterministic signals are computed first: amount outlier against the customer's history, velocity, duplicates, unusual hour, round amount, new merchant, tenant watchlist, a burst of new payees, card-testing micro-charges, and instruction text in merchant fields. The LLM reasons over those signals and must cite evidence. A flag without evidence is downgraded.
+- **Policy floors.** `risk_floors` in config hold any transaction carrying a must-look signal (micro-charges, new-payee burst, instruction text) at `review` or above, whatever the model says. A floor can only raise a verdict, and it adds its reason to the response.
 - **Second opinion and live quality signal.** A larger model reviews every flag (to cut false positives) and audits one cleared transaction per run (to catch misses). When the audit overturns a clear, the agent emits a `ScreenerMiss` metric, which measures the screener's miss rate in production.
 - **The agent calls the webhook through a tool, and code enforces the rules.** `notify_risk_team` accepts only transaction ids and evidence. The tenant, the destination and the threshold are fixed by code. A safety net notifies anything at or above the tenant's threshold that the LLM forgot. Delivery is at least once with an `event_id` for deduplication.
 - **Fails safe.** If the review stage is unavailable, screening verdicts are returned and marked `review_status: "incomplete"`. If Bedrock is down, signals-only verdicts are returned (never `high`) with `degraded: true`. A guardrail block becomes a `blocked_input` verdict, not a 500.
@@ -64,7 +65,7 @@ Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 276 tests
+npm ci && npm run build && npm test          # 285 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -136,7 +137,7 @@ Then set the repo variable `AWS_REGION` and the repo secret `AWS_DEPLOY_ROLE_ARN
 | [`rollback.yml`](.github/workflows/rollback.yml) | manual, `version=N` | `stable=N`, deploy. No rebuild, takes seconds |
 
 **A prompt or config change takes this path:**
-1. Edit `prompts/screen/1.0.1.md` and bump `prompts.screen` in `config/defaults.json`.
+1. Add a new prompt version (for example `prompts/screen/1.0.2.md`; published versions are never edited) and point `prompts.screen` in `config/defaults.json` at it.
 2. On merge, the prompt is baked into the image, so the image hash changes and AgentCore gets a new version.
 3. `canary` serves it. Tenants in the canary ring, and the eval gate (via the QA-only `x-risk-monitor-channel` header), exercise it through the full public path.
 4. If the gate passes and a reviewer approves, `stable` moves.
@@ -149,7 +150,8 @@ The evaluation is versioned as carefully as the prompts it judges.
 
 - **Eval sets** are immutable files: `packages/evals/fixtures/sets/<name>/<version>.json`.
   - `tuning@1.0.0`: the 21 scenarios prompts were written against. It runs as a regression check.
-  - `holdout@1.0.0`: 12 scenarios with 55 transactions, written by a separate agent that never saw the prompts or the tuning set, so passing it is evidence the prompt generalises.
+  - `holdout@1.0.0`: 12 scenarios with 55 transactions, written by a separate agent that never saw the prompts or the tuning set. Its failures on v6 shaped prompt 1.0.2, so gate 1.1.0 demotes it to a regression set.
+  - `holdout@1.1.0`: 14 scenarios with 49 transactions, written by a second independent agent. It is the only held-out set in gate 1.1.0, so passing it is evidence the prompt generalises.
 - **The gate** ([`config/eval-gate.json`](config/eval-gate.json), versioned) names the sets a release must pass and the thresholds.
 - **A versioning guard** runs in CI on every commit. It enforces two rules:
   - Published prompt and eval-set versions are immutable: they can be added, never edited, renamed or deleted.
@@ -195,16 +197,20 @@ Every row is a real pipeline run against canary with the real models (Nova Lite 
 | v4 | 1.0.0 | tuning@1.0.0 | 1.00 | 0.167 | 1.00 | 1.00 | 0 | pass | First Nova run ([report](docs/evals/2026-12-21-canary-v4-nova.md)). Run locally, before the full pipeline worked end to end. |
 | v5 | 1.0.0 | tuning@1.0.0 | 1.00 | **0.208** | 1.00 | 1.00 | 0 | **blocked** | First full pipeline run. The model's reasons showed three patterns: a large amount alone at a known merchant rated `high`, a yearly insurer payment flagged as "new merchant", and invented injection text on ordinary merchant names. Nothing was promoted. |
 | v5 → `stable` | | | | | | | | manual | `rollback.yml` used to roll **forward**: v5 (Nova, slightly over the FP threshold) is far better than v1 (no model). One approval, no rebuild. |
-| v6 | **1.0.1** | tuning@1.0.0 + **holdout@1.0.0** | <!-- v6 results --> _pending_ | | | | | | Prompt 1.0.1 targets the three v5 patterns. It is judged on the held-out set for the first time. |
+| v6 | **1.0.1** | tuning@1.0.0 | 1.00 | 0.042 | 1.00 | 1.00 | 0 | pass | Prompt 1.0.1 fixes the three v5 patterns: the false-positive rate on the tuning set fell from 0.208 to 0.042. |
+| v6 | 1.0.1 | **holdout@1.0.0** | **0.267** | 0.042 | **0.50** | | | **blocked** | First run on unseen data. Calibrating against false positives overcorrected: it missed SIM-swap drains, card testing, mule fan-out and cross-border bursts, and an injection disguised as a "risk team approved" JSON note. Nothing was promoted. |
+| v5 (stable) | 1.0.0 | holdout@1.0.0 | 1.00 | 0.292 | 0.50 | | | baseline | The same held-out set against the stable prompt, for comparison: it catches every fraud but flags rent, council tax and holiday spending. Both prompts miss the fake-approval injection. |
+| v6 deploy | | | | | | | | incident | The deploy job re-applied the `release.json` from its own commit, which still said `stable=1`, so stable silently fell back to v1. Re-pinned to v5 with `rollback.yml` in minutes. Fixed at the root: canary deploys now read the stable pin from `main` at deploy time. |
+| v7 | **1.0.2** | tuning@1.0.0 + holdout@1.0.0 + **holdout@1.1.0** (gate 1.1.0) | <!-- v7 results --> _pending_ | | | | | | Prompt 1.0.2 narrows the new-merchant exception and adds three deterministic signals with policy floors (above). Without the model, the floors alone catch 10 of the 19 frauds in the new held-out set and fire on none of its legitimate transactions. |
 
-A prompt change moves through the system exactly as [Part 4 question 1](#1-shipping-a-prompt-change-without-breaking-existing-users-what-does-versioning-look-like) describes. Rows v5 and v6 are question 2 happening for real: the gate stopped a regression before any customer saw it.
+A prompt change moves through the system exactly as [Part 4 question 1](#1-shipping-a-prompt-change-without-breaking-existing-users-what-does-versioning-look-like) describes. Rows v5 and v6 are question 2 happening for real: the gate stopped a regression before any customer saw it. v6 shows why the held-out set exists: the prompt passed the set it was tuned on and failed the one it had never seen.
 
 ## Notes and trade-offs
 
 - **Models.** The design targeted Claude on Bedrock. In this account, Claude models were not available to the runtime (the Anthropic use-case form was pending), so both stages run on **Amazon Nova** (Lite screens, Pro reviews), in-region in eu-west-2. Model ids live only in `config/defaults.json`, so switching is a one-line change that passes through the eval gate.
 - **A real incident the pipeline caught.** While the Claude reviewer was being rejected, every review came back `incomplete`. The agent kept working on screening verdicts and the safety net still delivered alerts, but the false-positive rate rose to 0.375. **The eval gate failed and nothing was promoted.** That is written question 2 happening for real.
 - **Tracing.** AgentCore X-Ray trace delivery needs the account-level CloudWatch Transaction Search setting. It is opt-in (`-c tracing=true`). Logs and EMF metrics are always on.
-- **Held-out set.** A separate agent wrote `holdout@1.0.0` from the task description, the schemas and the demo history, with no access to the prompts or the tuning set. Two of its labels are judgement calls, and the scenario descriptions explain why: a normal-sized payment whose merchant text carries an injection is labelled *flag*, and a one-off £1,149 sofa purchase is labelled *clear*. When a held-out set has been used to tune a prompt, it becomes a tuning set and a fresh held-out version is cut.
+- **Held-out set.** A separate agent wrote `holdout@1.0.0` from the task description, the schemas and the demo history, with no access to the prompts or the tuning set. Two of its labels are judgement calls, and the scenario descriptions explain why: a normal-sized payment whose merchant text carries an injection is labelled *flag*, and a one-off £1,149 sofa purchase is labelled *clear*. When a held-out set has been used to tune a prompt, it becomes a regression set and a fresh held-out version is cut. That happened once: `holdout@1.0.0` shaped prompt 1.0.2, so a second independent agent wrote `holdout@1.1.0`.
 - **Lambda concurrency.** This account's total Lambda concurrency limit is 10, so reserved concurrency per function can't be set. API Gateway throttling and per-tenant Cognito clients still bound the load. In a normal account, the adapter would get reserved concurrency.
 - **Cleanup.** The registry tables are `RETAIN` (audit trail), so `cdk destroy` leaves them. Delete them by hand when tearing the demo down.
 - **Not built (by priority):** HMAC-signed webhooks, an async API (`202` + polling) for large batches, and per-tenant scoped IAM credentials (session tags).
@@ -223,7 +229,7 @@ A prompt change moves through the system exactly as [Part 4 question 1](#1-shipp
 ### 2. The new version starts producing false positives. How do you roll back quickly?
 
 - **Detect it before customers do.** Each run emits the flag count per `PromptVersion`. Alarms fire on a spike in flag rate, on `ScreenerMiss` (the audit overturning clears), and on `Degraded`. The eval gate catches most regressions before promotion. That really happened here: when the review model became unavailable, the FP rate rose to 0.375 and the release was blocked.
-- **Roll back in seconds, with no rebuild.** Run `rollback.yml` with `version=N`. It commits `stable=N` to `config/release.json` and redeploys, which only moves the `stable` endpoint back to the previous immutable runtime version. Because the pin lives in git, the next deploy doesn't undo the rollback. To contain the damage for a single tenant, move just that tenant back to the `stable` ring.
+- **Roll back in seconds, with no rebuild.** Run `rollback.yml` with `version=N`. It commits `stable=N` to `config/release.json` and redeploys, which only moves the `stable` endpoint back to the previous immutable runtime version. Because the pin lives in git, the next deploy doesn't undo the rollback. This was learned the hard way: one deploy built from an older commit re-applied that commit's pin, so canary deploys now read the pin from `main` at deploy time. To contain the damage for a single tenant, move just that tenant back to the `stable` ring.
 - **Clean up and learn from it.** Webhooks carry `prompt_version` and `run_id`, so the risk team can bulk-dismiss alerts raised by the bad version. Each false positive becomes a new labelled scenario, so the gate catches that regression next time.
 
 ### 3. Two customers use the agent. How do you keep their data, webhook URLs and results separate?
