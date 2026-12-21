@@ -44,6 +44,13 @@ describe("config", () => {
     expect(o).not.toHaveProperty("additionalRequestFields");
     expect(o).not.toHaveProperty("modelInfo");
   });
+  it("temperature from config reaches the Bedrock request; omitted means the model's default", () => {
+    const c = loadConfig(env);
+    expect(c.models.screen.temperature).toBe(0);
+    expect(c.models.review.temperature).toBe(0);
+    expect(bedrockModelOptions(c.models.screen, { region: "eu-west-2", guardrail: undefined })).toMatchObject({ temperature: 0 });
+    expect(bedrockModelOptions({ model_id: "amazon.nova-pro-v1:0" }, { region: "eu-west-2", guardrail: undefined })).not.toHaveProperty("temperature");
+  });
   it("model family detection", () => {
     expect(isAnthropicModel("amazon.nova-pro-v1:0")).toBe(false);
     expect(isAnthropicModel("global.anthropic.claude-opus-5-5")).toBe(true);

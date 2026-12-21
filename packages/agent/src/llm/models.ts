@@ -33,6 +33,7 @@ export const bedrockModelOptions = (
     modelId: id,
     ...(settings.region ? { region: settings.region } : {}),
     maxTokens: 4096, // within Nova Pro's output limit; ~25 verdicts need far less
+    ...(modelCfg.temperature !== undefined ? { temperature: modelCfg.temperature } : {}),
     ...(effort ? { additionalRequestFields: { output_config: { effort } } } : {}),
     ...(settings.guardrail
       ? {

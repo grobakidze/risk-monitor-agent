@@ -5,10 +5,12 @@
   },
   "models": {
     "screen": {
-      "model_id": "amazon.nova-lite-v1:0"
+      "model_id": "amazon.nova-lite-v1:0",
+      "temperature": 0
     },
     "review": {
-      "model_id": "amazon.nova-pro-v1:0"
+      "model_id": "amazon.nova-pro-v1:0",
+      "temperature": 0
     }
   },
   "review": {

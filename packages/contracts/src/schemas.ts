@@ -225,11 +225,18 @@ export type CustomerHistoryOutput = z.infer<typeof CustomerHistoryOutputSchema>;
 /* Config files                                                        */
 /* ------------------------------------------------------------------ */
 /** config/defaults.json, baked into the image. */
+/** Per-stage model settings. temperature: sampling temperature; 0 keeps verdicts as repeatable as Bedrock allows. */
+const ModelConfigSchema = z.object({
+  model_id: z.string(),
+  effort: z.enum(["low", "medium", "high"]).optional(),
+  temperature: z.number().min(0).max(1).optional(),
+});
+
 export const AppConfigSchema = z.object({
   prompts: z.object({ screen: z.string(), review: z.string() }), // versions, e.g. "1.0.0"
   models: z.object({
-    screen: z.object({ model_id: z.string(), effort: z.enum(["low", "medium", "high"]).optional() }),
-    review: z.object({ model_id: z.string(), effort: z.enum(["low", "medium", "high"]).optional() }),
+    screen: ModelConfigSchema,
+    review: ModelConfigSchema,
   }),
   review: z.object({
     enabled: z.boolean(),
