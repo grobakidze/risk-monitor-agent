@@ -35,6 +35,10 @@ Client ──JWT──▶ API Gateway (Cognito authorizer) ──▶ Lambda adap
 - **Fails safe.** If the review stage is unavailable, screening verdicts are returned and marked `review_status: "incomplete"`. If Bedrock is down, signals-only verdicts are returned (never `high`) with `degraded: true`. A guardrail block becomes a `blocked_input` verdict, not a 500.
 - **Human in the loop.** The agent only notifies; it never blocks a payment.
 
+### Customer history through AgentCore Gateway
+
+On AWS the agent reaches `get_customer_history` through an **AgentCore Gateway** with IAM inbound auth: the runtime's execution role signs MCP requests with SigV4, and only that role may call `bedrock-agentcore:InvokeGateway` on this gateway. The gateway's Lambda target reuses the `packages/mcp-history` service and may only `Query` the history table. The model still never sees `tenant_id`: agent code injects it and restricts ids to the current batch. If the gateway fails, the run continues with empty profiles. `HISTORY_MODE` selects the source (`gateway` on AWS; `url` for the compose `mcp-history` container; `embedded` as the in-process fallback, deployable with `-c historyMode=embedded`).
+
 ### Example
 
 ```bash

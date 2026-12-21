@@ -29,6 +29,16 @@ export const createPublisher = (s: RuntimeSettings): EventPublisher => {
   return new DisabledPublisher();
 };
 
+/**
+ * MCP endpoint of a gateway: the gateway's MCP path is `/mcp`. Appended when the configured URL has no path,
+ * since it is not documented whether the CloudFormation `GatewayUrl` attribute includes it. [VERIFY]
+ */
+export const gatewayMcpUrl = (raw: string): string => {
+  const u = new URL(raw);
+  if (u.pathname === "" || u.pathname === "/") u.pathname = "/mcp";
+  return u.toString();
+};
+
 /** Builds the history client for the configured HISTORY_MODE. */
 export const createHistoryClient = async (
   s: RuntimeSettings,
@@ -38,7 +48,7 @@ export const createHistoryClient = async (
       if (!s.historyGatewayUrl) throw new Error("HISTORY_GATEWAY_URL is required when HISTORY_MODE=gateway");
       if (!s.region) throw new Error("AWS_REGION is required when HISTORY_MODE=gateway (SigV4 signing)");
       return {
-        historyClient: new McpHistoryClient(s.historyGatewayUrl, { fetch: createSigV4Fetch({ region: s.region }) }),
+        historyClient: new McpHistoryClient(gatewayMcpUrl(s.historyGatewayUrl), { fetch: createSigV4Fetch({ region: s.region }) }),
       };
     }
     case "url":

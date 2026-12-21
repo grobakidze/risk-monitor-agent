@@ -10,7 +10,7 @@ import { z } from "zod";
 import { HISTORY_TOOL_NAME } from "@risk-monitor/contracts";
 import { InMemoryHistoryRepository, HistoryToolServerInputSchema } from "@risk-monitor/mcp-history";
 import { createHistoryLambdaHandler } from "@risk-monitor/mcp-history/lambda";
-import { createHistoryClient } from "../src/bootstrap.js";
+import { createHistoryClient, gatewayMcpUrl } from "../src/bootstrap.js";
 import { loadSettings, resolveHistoryMode } from "../src/config.js";
 import { stubPlanFor } from "../src/llm/stub-logic.js";
 import { analyze } from "../src/pipeline.js";
@@ -172,5 +172,11 @@ describe("HISTORY_MODE", () => {
     const { historyClient, embeddedMcp } = await createHistoryClient(s);
     expect(historyClient).toBeInstanceOf(McpHistoryClient);
     expect(embeddedMcp).toBeUndefined();
+  });
+  it("gateway URL without a path gets /mcp", () => {
+    expect(gatewayMcpUrl("https://gw.gateway.bedrock-agentcore.eu-west-2.amazonaws.com")).toBe(
+      "https://gw.gateway.bedrock-agentcore.eu-west-2.amazonaws.com/mcp",
+    );
+    expect(gatewayMcpUrl(GATEWAY_URL)).toBe(GATEWAY_URL);
   });
 });
