@@ -1,0 +1,191 @@
+# Deploy pipeline: test -> deploy (canary follows the new runtime version) -> real-LLM eval gate
+# against canary -> manual approval (environment `production`) -> promote: stable := canary version.
+#
+# How a prompt change flows (e.g. PR adds prompts/screen/1.0.1.md and bumps config/defaults.json):
+#   1. PR: ci.yml runs typecheck, unit tests (stub LLM) and cdk synth.
+#   2. Merge to main: this workflow runs. Prompts and config are baked into the agent image
+#      (repo-root build context), so the image asset hash changes. cdk deploy pushes a new image, which
+#      updates the AgentCore runtime -> a new immutable runtime version N+1.
+#   3. The `canary` endpoint follows the newest version (-c canaryVersion=latest). `stable` stays on N.
+#      Tenants on the canary channel now get prompt 1.0.1. Every response carries prompt_version.
+#   4. The eval gate runs labelled fixtures against canary (recall, FP rate, injections, webhook delivery).
+#   5. A reviewer approves the `production` environment. promote commits stable=N+1 to config/release.json
+#      and redeploys. Only the stable endpoint changes: no rebuild, no new runtime version.
+#   Rollback: rollback.yml (workflow_dispatch, version=N) -> stable=N in seconds.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aws # shared with rollback.yml: one AWS deployment at a time
+  cancel-in-progress: false
+
+env:
+  STACK: RiskMonitorStack
+  # Shared deploy flags. canaryVersion=latest: canary follows the runtime version this deploy creates.
+  CDK_FLAGS: -c agentImage=agent -c fullStack=true -c canaryVersion=latest --require-approval never --no-notices
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy-canary:
+    needs: test
+    # Native ARM64 runner: the AgentCore image (linux/arm64) builds without QEMU.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # OIDC -> AWS
+    outputs:
+      api_url: ${{ steps.out.outputs.api_url }}
+      function_url: ${{ steps.out.outputs.function_url }}
+      token_url: ${{ steps.out.outputs.token_url }}
+      receiver_url: ${{ steps.out.outputs.receiver_url }}
+      user_pool_id: ${{ steps.out.outputs.user_pool_id }}
+      tenant_clients: ${{ steps.out.outputs.tenant_clients }}
+      canary_version: ${{ steps.out.outputs.canary_version }}
+      stable_version: ${{ steps.out.outputs.stable_version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: npm ci
+      - run: npm run build
+      - name: cdk deploy (new runtime version -> canary)
+        run: |
+          # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS --outputs-file cdk-outputs.json
+      - name: Read stack outputs
+        id: out
+        run: |
+          o=infra/cdk-outputs.json
+          j() { jq -r --arg s "$STACK" --arg k "$1" '.[$s][$k]' "$o"; }
+          {
+            echo "api_url=$(j ApiUrl)"
+            echo "function_url=$(j FunctionUrl)"
+            echo "token_url=$(j TokenEndpoint)"
+            echo "receiver_url=$(j MockReceiverUrl)"
+            echo "user_pool_id=$(j UserPoolId)"
+            echo "tenant_clients=$(j TenantClients | jq -c .)"
+            echo "canary_version=$(j CanaryVersion)"
+            echo "stable_version=$(j StableVersion)"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Deployed: canary=v$(j CanaryVersion), stable=v$(j StableVersion)" >> "$GITHUB_STEP_SUMMARY"
+
+  eval-canary:
+    needs: deploy-canary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      EVAL_API_URL: ${{ needs.deploy-canary.outputs.api_url }}
+      EVAL_FUNCTION_URL: ${{ needs.deploy-canary.outputs.function_url }}
+      EVAL_TOKEN_URL: ${{ needs.deploy-canary.outputs.token_url }}
+      EVAL_RECEIVER_URL: ${{ needs.deploy-canary.outputs.receiver_url }}
+      USER_POOL_ID: ${{ needs.deploy-canary.outputs.user_pool_id }}
+      TENANT_CLIENTS: ${{ needs.deploy-canary.outputs.tenant_clients }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Fetch tenant client secrets (never stored in outputs or logs)
+        run: |
+          creds='[]'
+          for tenant in $(jq -r 'keys[]' <<<"$TENANT_CLIENTS"); do
+            cid=$(jq -r --arg t "$tenant" '.[$t]' <<<"$TENANT_CLIENTS")
+            secret=$(aws cognito-idp describe-user-pool-client --user-pool-id "$USER_POOL_ID" \
+              --client-id "$cid" --query 'UserPoolClient.ClientSecret' --output text)
+            echo "::add-mask::$secret"
+            creds=$(jq -c --arg t "$tenant" --arg i "$cid" --arg s "$secret" \
+              '. + [{tenant_id:$t, client_id:$i, client_secret:$s}]' <<<"$creds")
+          done
+          umask 077
+          echo "$creds" > "$RUNNER_TEMP/eval-clients.json"
+          echo "EVAL_CLIENTS_FILE=$RUNNER_TEMP/eval-clients.json" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - name: Real-LLM eval gate against canary
+        run: |
+          npm run eval -- --target canary \
+            --api-url "$EVAL_API_URL" \
+            --token-url "$EVAL_TOKEN_URL" \
+            --receiver-url "$EVAL_RECEIVER_URL" \
+            --clients-file "$EVAL_CLIENTS_FILE"
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report-canary
+          path: packages/evals/reports/
+          if-no-files-found: ignore
+
+  promote:
+    needs: [deploy-canary, eval-canary]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    # Manual approval: configure required reviewers on the `production` environment.
+    environment: production
+    permissions:
+      contents: write # commit the release.json bump
+      id-token: write
+    env:
+      VERSION: ${{ needs.deploy-canary.outputs.canary_version }}
+    steps:
+      # Deploy exactly the commit that passed the eval gate.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: npm }
+      - name: Set stable in config/release.json and commit to main
+        run: |
+          [[ "$VERSION" =~ ^[1-9][0-9]{0,4}$ ]] || { echo "bad version '$VERSION'"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B promote origin/main
+          jq --arg v "$VERSION" '.stable = $v' config/release.json > /tmp/release.json
+          mv /tmp/release.json config/release.json
+          if git diff --quiet; then echo "stable already v$VERSION"; exit 0; fi
+          git commit -am "release: promote runtime v$VERSION to stable"
+          # GITHUB_TOKEN pushes don't trigger workflows, so this doesn't loop.
+          git push origin promote:main
+          git checkout --detach "$GITHUB_SHA"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: npm ci
+      - run: npm run build
+      - name: cdk deploy (stable endpoint -> canary version; image already in ECR, no new runtime version)
+        run: |
+          # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS -c stableVersion="$VERSION"
+      - run: echo "### Promoted runtime v$VERSION to stable" >> "$GITHUB_STEP_SUMMARY"

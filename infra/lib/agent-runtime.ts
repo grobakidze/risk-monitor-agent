@@ -43,11 +43,22 @@ export const AGENT_IMAGE_EXCLUDES = [
   "**/cdk.out",
   "infra/cdk.out",
   "docs",
+  "README.md",
   "config/release.json",
   "config/tenants.local.json",
   "**/*.pdf",
   ".env",
   ".env.*",
+  // Workspaces the agent doesn't run: keep only package.json (so `npm ci` with workspaces still works)
+  // so that infra/console/e2e/evals edits don't create new runtime versions.
+  "infra/**",
+  "!infra/package.json",
+  "packages/console/**",
+  "!packages/console/package.json",
+  "packages/e2e/**",
+  "!packages/e2e/package.json",
+  "packages/evals/**",
+  "!packages/evals/package.json",
 ];
 
 export class AgentRuntime extends Construct {

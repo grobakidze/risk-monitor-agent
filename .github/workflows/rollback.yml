@@ -1,0 +1,61 @@
+# Rollback: point the `stable` endpoint at an earlier runtime version.
+# Nothing is rebuilt and no runtime version is created. Only AWS::BedrockAgentCore::RuntimeEndpoint changes.
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: AgentCore runtime version to serve on `stable` (e.g. 3)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+env:
+  STACK: RiskMonitorStack
+  CDK_FLAGS: -c agentImage=agent -c fullStack=true -c canaryVersion=latest --require-approval never --no-notices
+
+jobs:
+  rollback:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: npm }
+      - name: Set stable in config/release.json and commit
+        run: |
+          [[ "$VERSION" =~ ^[1-9][0-9]{0,4}$ ]] || { echo "version must be a number, got '$VERSION'"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          jq --arg v "$VERSION" '.stable = $v' config/release.json > /tmp/release.json
+          mv /tmp/release.json config/release.json
+          if ! git diff --quiet; then
+            git commit -am "release: roll back stable to runtime v$VERSION"
+            git push origin HEAD:main
+          fi
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: npm ci
+      - run: npm run build
+      - name: cdk deploy (stable endpoint only)
+        run: |
+          # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS
+      - run: echo "### Rolled back stable to runtime v$VERSION" >> "$GITHUB_STEP_SUMMARY"
