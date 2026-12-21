@@ -19,7 +19,7 @@
     "client_ids": [
       "local-globex-client"
     ],
-    "channel": "canary",
+    "channel": "stable",
     "notify_threshold": "review",
     "merchant_watchlist": [],
     "allow_channel_override": true

@@ -10,7 +10,7 @@ describe("FileTenantStore", () => {
   it("reads config/tenants.local.json by default", async () => {
     const s = new FileTenantStore();
     expect((await s.findByClientId("local-acme-client"))?.tenant_id).toBe("acme-bank");
-    expect((await s.findByClientId("local-globex-client"))?.channel).toBe("canary");
+    expect((await s.findByClientId("local-globex-client"))?.tenant_id).toBe("globex-pay");
     expect(await s.findByClientId("nobody")).toBeUndefined();
   });
 });
