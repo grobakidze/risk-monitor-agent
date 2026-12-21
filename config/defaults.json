@@ -1,8 +1,8 @@
 {
   "prompts": { "screen": "1.0.0", "review": "1.0.0" },
   "models": {
-    "screen": { "model_id": "TBD-sonnet-5.5-inference-profile-id", "effort": "medium" },
-    "review": { "model_id": "TBD-opus-5.5-inference-profile-id", "effort": "medium" }
+    "screen": { "model_id": "eu.anthropic.claude-sonnet-5-5", "effort": "medium" },
+    "review": { "model_id": "eu.anthropic.claude-opus-5-5", "effort": "medium" }
   },
   "review": { "enabled": true, "audit_clears_per_run": 1 },
   "limits": { "max_batch": 25, "request_budget_ms": 25000, "finalize_reserve_ms": 2500 },
