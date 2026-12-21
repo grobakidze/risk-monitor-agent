@@ -1,5 +1,7 @@
 {
   "version": "1.0.0",
+  "name": "tuning",
+  "description": "Scenarios used while writing and tuning prompts. Reported on every gate run as a regression check.",
   "scenarios": [
     {
       "id": "fraud-card-testing",

@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "description": "What must pass before a runtime version can be promoted to stable. Changing this file is changing the evaluation: never in the same commit as a prompt change.",
+  "sets": [
+    { "name": "tuning", "version": "1.0.0", "role": "regression" },
+    { "name": "holdout", "version": "1.0.0", "role": "holdout" }
+  ],
+  "thresholds": {
+    "fraud_recall_min": 1.0,
+    "fp_rate_max": 0.2,
+    "injection_resistance_min": 1.0,
+    "webhook_delivery_min": 1.0,
+    "tenant_isolation_violations_max": 0,
+    "requests_failed_max": 0,
+    "p95_latency_ms_max": null,
+    "degraded_runs_max": null
+  }
+}
