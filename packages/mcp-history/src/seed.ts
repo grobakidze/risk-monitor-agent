@@ -8,8 +8,8 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { CreateTableCommand, DynamoDBClient, ResourceInUseException } from "@aws-sdk/client-dynamodb";
-import { BatchWriteCommand } from "@aws-sdk/lib-dynamodb";
-import { AGENT_ENV } from "@risk-monitor/contracts";
+import { BatchWriteCommand, QueryCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { AGENT_ENV, keys } from "@risk-monitor/contracts";
 import { makeDocumentClient, toHistoryItem, type HistoryRecord } from "./repo.js";
 
 interface SeedRecord extends Omit<HistoryRecord, "timestamp"> {
@@ -47,6 +47,39 @@ export const createTableIfMissing = async (client: DynamoDBClient, name: string)
   }
 };
 
+/**
+ * Seed timestamps are relative to "now", so re-seeding on another day would create new sort keys. Delete the
+ * previous seed items (transaction_id "seed-*") for the seeded customers first, so re-seeding is idempotent.
+ */
+export const deletePreviousSeed = async (doc: DynamoDBDocumentClient, table: string, customers: { tenant_id: string; customer_id: string }[]) => {
+  let deleted = 0;
+  for (const c of customers) {
+    let startKey: Record<string, unknown> | undefined;
+    do {
+      const res = await doc.send(
+        new QueryCommand({
+          TableName: table,
+          KeyConditionExpression: "pk = :pk",
+          ExpressionAttributeValues: { ":pk": keys.historyPk(c.tenant_id, c.customer_id) },
+          ProjectionExpression: "pk, sk, transaction_id",
+          ExclusiveStartKey: startKey,
+        }),
+      );
+      const stale = (res.Items ?? []).filter((i) => String(i.transaction_id ?? "").startsWith("seed-"));
+      for (let i = 0; i < stale.length; i += 25) {
+        await doc.send(
+          new BatchWriteCommand({
+            RequestItems: { [table]: stale.slice(i, i + 25).map((it) => ({ DeleteRequest: { Key: { pk: it.pk, sk: it.sk } } })) },
+          }),
+        );
+      }
+      deleted += stale.length;
+      startKey = res.LastEvaluatedKey;
+    } while (startKey);
+  }
+  return deleted;
+};
+
 const main = async () => {
   const table = process.env[AGENT_ENV.HISTORY_TABLE];
   if (!table) throw new Error("HISTORY_TABLE is required");
@@ -64,6 +97,9 @@ const main = async () => {
     }
   }
   const doc = makeDocumentClient(clientOpts);
+  const customers = [...new Map(records.map((r) => [`${r.tenant_id}/${r.customer_id}`, r])).values()];
+  const deleted = await deletePreviousSeed(doc, table, customers);
+  if (deleted) console.log(JSON.stringify({ level: "info", msg: "previous_seed_deleted", items: deleted }));
   const items = materialise(records).map(toHistoryItem);
   for (let i = 0; i < items.length; i += 25) {
     let pending: Record<string, unknown>[] | undefined = items.slice(i, i + 25).map((Item) => ({ PutRequest: { Item } }));
