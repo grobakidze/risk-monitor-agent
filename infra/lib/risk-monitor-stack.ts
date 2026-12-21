@@ -94,6 +94,7 @@ export class RiskMonitorStack extends Stack {
       release: cfg.release,
       modelIds: [cfg.screenModelId, cfg.reviewModelId],
       environment: agentEnv,
+      tracing: cfg.tracing,
     });
     const runtimeRole = this.agent.role;
 

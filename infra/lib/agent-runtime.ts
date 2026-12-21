@@ -28,6 +28,8 @@ export interface AgentRuntimeProps {
   release: ReleasePins;
   modelIds: string[];
   environment: Record<string, string>;
+  /** X-Ray trace delivery (needs CloudWatch Transaction Search enabled in the account). */
+  tracing: boolean;
 }
 
 /**
@@ -90,7 +92,9 @@ export class AgentRuntime extends Construct {
       environmentVariables: props.environment,
       // AgentCore Observability: X-Ray trace delivery. The construct grants X-Ray/logs and
       // cloudwatch:PutMetricData (namespace bedrock-agentcore) to the execution role.
-      tracingEnabled: true,
+      // Requires the account-level "Transaction Search" setting (CloudWatch -> Settings -> X-Ray traces),
+      // so it is opt-in: `-c tracing=true`. Logs + EMF metrics flow either way.
+      tracingEnabled: props.tracing,
     });
 
     this.addModelPermissions(props.modelIds);

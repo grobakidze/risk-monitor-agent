@@ -38,6 +38,7 @@ export interface InfraConfig {
   agentImage: "skeleton" | "agent";
   /** false = walking skeleton only (runtime + endpoints + role). */
   fullStack: boolean;
+  tracing: boolean;
   /** true = inline Lambda stubs instead of bundling packages/api + packages/mock-webhook. */
   stubHandlers: boolean;
   screenModelId: string;
@@ -116,6 +117,7 @@ export function loadConfig(node: Node): InfraConfig {
   return {
     agentImage,
     fullStack: ctxBool(node, "fullStack", true),
+    tracing: ctxBool(node, "tracing", false),
     stubHandlers: ctxBool(node, "stubHandlers", false),
     // Single source of truth: config/defaults.json (context can override for experiments).
     screenModelId: ctxString(node, "screenModelId", appDefaults().models.screen.model_id)!,
