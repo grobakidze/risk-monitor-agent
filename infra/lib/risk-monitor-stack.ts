@@ -506,5 +506,6 @@ export function tenantItem(t: TenantProfile, clientIds: string[]) {
     channel: { S: t.channel },
     notify_threshold: { S: t.notify_threshold },
     merchant_watchlist: { L: t.merchant_watchlist.map((m) => ({ S: m })) },
+    allow_channel_override: { BOOL: t.allow_channel_override },
   };
 }

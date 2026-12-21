@@ -5,8 +5,6 @@
     "agentImage": "skeleton",
     "fullStack": true,
     "stubHandlers": false,
-    "screenModelId": "us.anthropic.claude-sonnet-5-5",
-    "reviewModelId": "us.anthropic.claude-opus-5-5",
     "apiTimeoutMs": 29000,
     "githubRepo": "grobakidze/risk-monitor-agent",
     "cdkQualifier": "hnb659fds",
