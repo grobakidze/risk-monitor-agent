@@ -47,6 +47,7 @@ export interface InfraConfig {
   release: ReleasePins;
   tenants: TenantProfile[];
   githubRepo: string;
+  githubSubPrefix: string | undefined;
   cdkQualifier: string;
   alarmEmail?: string;
   cognitoDomainPrefix?: string;
@@ -126,6 +127,7 @@ export function loadConfig(node: Node): InfraConfig {
     release: loadRelease(node),
     tenants: loadTenants(),
     githubRepo: ctxString(node, "githubRepo", "grobakidze/risk-monitor-agent")!,
+    githubSubPrefix: ctxString(node, "githubSubPrefix"),
     cdkQualifier: ctxString(node, "cdkQualifier", "hnb659fds")!,
     alarmEmail: ctxString(node, "alarmEmail"),
     cognitoDomainPrefix: ctxString(node, "cognitoDomainPrefix"),

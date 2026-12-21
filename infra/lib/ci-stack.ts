@@ -13,6 +13,12 @@ import type { Construct } from "constructs";
 
 export interface CiStackProps extends StackProps {
   githubRepo: string; // "owner/repo"
+  /**
+   * OIDC `sub` prefix when the repo uses GitHub's immutable subject claims, e.g.
+   * "repo:owner@<ownerId>/name@<repoId>" (see GET /repos/{repo}/actions/oidc/customization/sub).
+   * Bound to numeric ids, so it survives renames and can't be claimed by a re-created repo of the same name.
+   */
+  githubSubPrefix?: string;
   cdkQualifier: string;
   /** Name of the application stack the pipeline deploys (for DescribeStacks). */
   appStackName: string;
@@ -46,10 +52,9 @@ export class CiStack extends Stack {
           [`${GITHUB_OIDC_HOST}:aud`]: "sts.amazonaws.com",
           // Exact subjects only: pushes/dispatches on main, and jobs bound to the `production` environment.
           // Pull requests (repo:...:pull_request) and other branches are NOT trusted.
-          [`${GITHUB_OIDC_HOST}:sub`]: [
-            `repo:${repo}:ref:refs/heads/main`,
-            `repo:${repo}:environment:production`,
-          ],
+          [`${GITHUB_OIDC_HOST}:sub`]: (props.githubSubPrefix ? [props.githubSubPrefix] : [`repo:${repo}`]).flatMap(
+            (prefix) => [`${prefix}:ref:refs/heads/main`, `${prefix}:environment:production`],
+          ),
         },
       }),
     });

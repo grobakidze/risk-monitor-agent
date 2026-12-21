@@ -38,9 +38,10 @@ Client ──JWT──▶ API Gateway (Cognito authorizer) ──▶ Lambda adap
 ### Example
 
 ```bash
+# TOKEN_URL, CLIENT_ID: stack outputs TokenEndpoint / ClientId<Tenant>; CLIENT_SECRET: aws cognito-idp describe-user-pool-client
 TOKEN=$(curl -s -u "$CLIENT_ID:$CLIENT_SECRET" \
   -d "grant_type=client_credentials&scope=risk-monitor/analyze" \
-  https://risk-monitor-400040595499.auth.eu-west-2.amazoncognito.com/oauth2/token | jq -r .access_token)
+  "$TOKEN_URL" | jq -r .access_token)
 
 curl -s https://s4ygej59eh.execute-api.eu-west-2.amazonaws.com/prod/v1/analyze \
   -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \

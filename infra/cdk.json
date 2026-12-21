@@ -7,6 +7,7 @@
     "stubHandlers": false,
     "apiTimeoutMs": 29000,
     "githubRepo": "grobakidze/risk-monitor-agent",
+    "githubSubPrefix": "repo:grobakidze@44231797/risk-monitor-agent@1505958617",
     "cdkQualifier": "hnb659fds",
     "@aws-cdk/aws-iam:minimizePolicies": true,
     "@aws-cdk/core:checkSecretUsage": true,

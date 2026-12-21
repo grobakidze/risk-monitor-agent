@@ -22,6 +22,7 @@ const appStackName = "RiskMonitorStack";
 new CiStack(app, "RiskMonitorCiStack", {
   description: "Risk Monitor: GitHub Actions OIDC deploy role",
   githubRepo: config.githubRepo,
+  githubSubPrefix: config.githubSubPrefix,
   cdkQualifier: config.cdkQualifier,
   appStackName,
   existingOidcProviderArn: config.existingOidcProviderArn,
