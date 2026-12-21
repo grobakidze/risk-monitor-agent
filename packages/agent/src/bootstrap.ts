@@ -9,6 +9,7 @@ import { DynamoPersistence } from "./persistence.js";
 import type { PipelineDeps } from "./pipeline.js";
 import { logger } from "./telemetry.js";
 import { McpHistoryClient, NullHistoryClient, type HistoryClient } from "./tools/history.js";
+import { createSigV4Fetch } from "./tools/sigv4-fetch.js";
 
 export interface Bootstrapped {
   deps: PipelineDeps;
@@ -28,27 +29,43 @@ export const createPublisher = (s: RuntimeSettings): EventPublisher => {
   return new DisabledPublisher();
 };
 
+/** Builds the history client for the configured HISTORY_MODE. */
+export const createHistoryClient = async (
+  s: RuntimeSettings,
+): Promise<{ historyClient: HistoryClient; embeddedMcp?: RunningHistoryServer }> => {
+  switch (s.historyMode) {
+    case "gateway": {
+      if (!s.historyGatewayUrl) throw new Error("HISTORY_GATEWAY_URL is required when HISTORY_MODE=gateway");
+      if (!s.region) throw new Error("AWS_REGION is required when HISTORY_MODE=gateway (SigV4 signing)");
+      return {
+        historyClient: new McpHistoryClient(s.historyGatewayUrl, { fetch: createSigV4Fetch({ region: s.region }) }),
+      };
+    }
+    case "url":
+      if (!s.mcpHistoryUrl) throw new Error("MCP_HISTORY_URL is required when HISTORY_MODE=url");
+      return { historyClient: new McpHistoryClient(s.mcpHistoryUrl) };
+    case "embedded": {
+      const repo = s.historyTable
+        ? new DynamoHistoryRepository({
+            tableName: s.historyTable,
+            ...(s.region ? { region: s.region } : {}),
+            ...(s.dynamodbEndpoint ? { endpoint: s.dynamodbEndpoint } : {}),
+          })
+        : new InMemoryHistoryRepository();
+      const embeddedMcp = await startHistoryServer({ host: "127.0.0.1", port: PORTS.mcpHistory, repo });
+      logger.info("mcp_embedded_started", { url: embeddedMcp.url, table: s.historyTable ?? "(in-memory)" });
+      return { historyClient: new McpHistoryClient(embeddedMcp.url), embeddedMcp };
+    }
+    default:
+      logger.warn("mcp_history_not_configured");
+      return { historyClient: new NullHistoryClient() };
+  }
+};
+
 export const bootstrap = async (s: RuntimeSettings): Promise<Bootstrapped> => {
   const { config } = s;
-  let embeddedMcp: RunningHistoryServer | undefined;
-  let historyClient: HistoryClient;
-  if (s.mcpHistoryUrl) {
-    historyClient = new McpHistoryClient(s.mcpHistoryUrl);
-  } else if (s.mcpEmbedded) {
-    const repo = s.historyTable
-      ? new DynamoHistoryRepository({
-          tableName: s.historyTable,
-          ...(s.region ? { region: s.region } : {}),
-          ...(s.dynamodbEndpoint ? { endpoint: s.dynamodbEndpoint } : {}),
-        })
-      : new InMemoryHistoryRepository();
-    embeddedMcp = await startHistoryServer({ host: "127.0.0.1", port: PORTS.mcpHistory, repo });
-    historyClient = new McpHistoryClient(embeddedMcp.url);
-    logger.info("mcp_embedded_started", { url: embeddedMcp.url, table: s.historyTable ?? "(in-memory)" });
-  } else {
-    historyClient = new NullHistoryClient();
-    logger.warn("mcp_history_not_configured");
-  }
+  const { historyClient, embeddedMcp } = await createHistoryClient(s);
+  logger.info("history_source", { mode: s.historyMode });
 
   const stub = s.llmProvider === "stub";
   const deps: PipelineDeps = {
