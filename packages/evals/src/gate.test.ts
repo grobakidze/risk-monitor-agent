@@ -6,8 +6,9 @@ describe("gate config and versioned sets", async () => {
   const gate = await loadGate();
   const prompts = await loadPrompts();
 
-  it("names a regression set and a holdout set that exist and validate", async () => {
-    expect(gate.sets.map((s) => s.role).sort()).toEqual(["holdout", "regression"]);
+  it("names exactly one holdout set, plus regression sets, that exist and validate", async () => {
+    expect(gate.sets.filter((s) => s.role === "holdout")).toHaveLength(1);
+    expect(gate.sets.some((s) => s.role === "regression")).toBe(true);
     for (const s of gate.sets) {
       const set = await loadSet(s.name, s.version);
       expect(set.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -15,11 +16,16 @@ describe("gate config and versioned sets", async () => {
     }
   });
 
-  it("holdout and tuning sets share no scenario or transaction ids", async () => {
-    const [a, b] = await Promise.all(gate.sets.map((s) => loadSet(s.name, s.version)));
-    const ids = (x: typeof a) => new Set(x!.scenarios.flatMap((s) => [s.id, ...s.transactions.map((t) => t.transaction_id)]));
-    const ia = ids(a);
-    expect([...ids(b)].filter((id) => ia.has(id))).toEqual([]);
+  it("no two gated sets share a scenario or transaction id", async () => {
+    const sets = await Promise.all(gate.sets.map((s) => loadSet(s.name, s.version)));
+    const seen = new Set<string>();
+    const dupes: string[] = [];
+    for (const set of sets)
+      for (const id of set.scenarios.flatMap((s) => [s.id, ...s.transactions.map((t) => t.transaction_id)])) {
+        if (seen.has(id)) dupes.push(id);
+        seen.add(id);
+      }
+    expect(dupes).toEqual([]);
   });
 
   it("holdout covers every tag and both tenants", async () => {
