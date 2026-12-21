@@ -219,6 +219,8 @@ Every row is a real pipeline run against canary with the real models (Nova Lite 
 | v7 | 1.0.2 | holdout@1.0.0 (now regression) | 1.00 | 0.167 | 1.00 | 1.00 | 0 | pass | The v6 failures are fixed. This set shaped prompt 1.0.2, so it no longer counts as unseen. |
 | v7 | 1.0.2 | **holdout@1.1.0** (unseen) | **1.00** | **0.100** | **1.00** | 1.00 | 0 | **pass** | Written by a second independent agent after 1.0.2 was frozen. All 17 frauds caught; 2 of 20 legitimate transactions flagged for review (a £148 Tesco shop, a Spotify plan upgrade). Without the model, the floors alone catch 10 of its 19 expected flags and fire on none of its legitimate transactions. |
 | v7 → `stable` | | | | | | | | approved | Promoted by the pipeline after one approval. |
+| v8 | 1.0.2 | tuning@1.0.0 · holdout@1.0.0 · **holdout@1.1.0** | 1.00 · 1.00 · **1.00** | 0.000 · 0.167 · **0.000** | 1.00 · 1.00 · 1.00 | 1.00 | 0 | pass | Security hardening from the audit (closed id format, no instruction-like text in stored history, Function URL opt-in). Same prompts as v7, so the lower FP rates are mostly run-to-run model variance, not an improvement. The hardening changed no verdict the gate checks. |
+| v8 → `stable` | | | | | | | | approved | Promoted after one approval. Stable now runs v8. |
 
 A prompt change moves through the system exactly as [Part 4 question 1](#1-shipping-a-prompt-change-without-breaking-existing-users-what-does-versioning-look-like) describes. Rows v5 and v6 are question 2 happening for real: the gate stopped a regression before any customer saw it. v6 shows why the held-out set exists: the prompt passed the set it was tuned on and failed the one it had never seen.
 
