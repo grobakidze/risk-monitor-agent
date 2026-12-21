@@ -20,27 +20,32 @@ const everyday = (tenant, cust, perWeek, merchants, lo, hi, hours) => {
 };
 const monthly = (tenant, cust, dayOffsets, t, amount, merchant) => dayOffsets.forEach((d) => add(tenant, cust, d, t, amount, merchant));
 
+// Customers match the evals' scenarios (packages/evals). Lookback window = 90 days.
+// Never use these merchants (eval "new merchant" scenarios): QuickPay, TechZone, ElectroMart, LuxWatch, CryptoNova,
+// BitVault, Wise New Payee, Offshore Bullion, Elite Travel, Global Electronics Hub.
+
 // --- acme-bank ---------------------------------------------------------------
-// cust-001: salaried renter. Monthly rent (large, round) + payroll deposit; everyday groceries/coffee.
-everyday("acme-bank", "cust-001", 5, ["Tesco", "Pret A Manger", "TfL Travel", "Sainsbury's"], 3, 65, [8, 9, 12, 13, 18, 19]);
-monthly("acme-bank", "cust-001", [84, 54, 24], "09:05:00", 1450, "Greenway Lettings Rent");
-monthly("acme-bank", "cust-001", [86, 56, 26], "06:00:00", 3200, "ACME LTD PAYROLL");
-monthly("acme-bank", "cust-001", [80, 50, 20], "10:00:00", 42.5, "Octopus Energy");
-// cust-002: low-spend student; never shops at night, small amounts only.
-everyday("acme-bank", "cust-002", 4, ["Spotify", "Deliveroo", "Co-op", "Steam"], 4, 35, [11, 14, 17, 20, 21]);
-// cust-003: frequent business traveller; large purchases (hotels/flights) at odd hours are normal.
-everyday("acme-bank", "cust-003", 3, ["British Airways", "Marriott Hotels", "Uber", "Heathrow Express", "Hilton"], 40, 1400, [1, 2, 5, 6, 7, 22, 23]);
+// cust-a1: renter. Oakwood Lettings £1,850 monthly; small everyday spend (median ~£15), active 07-22.
+everyday("acme-bank", "cust-a1", 6, ["Tesco", "TfL Travel", "Pret A Manger"], 3, 28, [7, 8, 9, 12, 13, 17, 18, 19, 21, 22]);
+monthly("acme-bank", "cust-a1", [85, 55, 25], "09:00:00", 1850, "Oakwood Lettings Ltd");
+monthly("acme-bank", "cust-a1", [80, 50, 20], "20:00:00", 10.99, "Netflix");
+// cust-a2: night-shift nurse. Tesco Express £20-45 between 02:00-05:00 UTC; active 0-6 and 19-23.
+for (let d = DAYS; d >= 1; d--) if (rnd() < 4 / 7) add("acme-bank", "cust-a2", d, time([2, 3, 4]), money(20, 45), "Tesco Express");
+everyday("acme-bank", "cust-a2", 3, ["Shell", "Boots", "Greggs"], 4, 40, [0, 1, 5, 6, 19, 20, 21, 22, 23]);
+// cust-a3: everyday shopper, median ~£30.
+everyday("acme-bank", "cust-a3", 4, ["Sainsbury's", "Amazon UK", "Costa Coffee", "Waterstones"], 12, 48, [10, 12, 14, 17, 19]);
 
 // --- globex-pay --------------------------------------------------------------
-// cust-101: small business owner; monthly supplier invoice + payroll-like deposit.
-everyday("globex-pay", "cust-101", 4, ["Amazon Business", "Staples", "Shell", "Costa Coffee"], 8, 220, [9, 10, 11, 15, 16]);
-monthly("globex-pay", "cust-101", [82, 52, 22], "11:00:00", 2500, "Northwind Supplies Ltd");
-monthly("globex-pay", "cust-101", [87, 57, 27], "07:00:00", 4800, "GLOBEX CLIENT PAYMENT");
-// cust-102: steady consumer; monthly mortgage + subscriptions.
-everyday("globex-pay", "cust-102", 5, ["Waitrose", "Netflix", "BP", "John Lewis"], 6, 120, [10, 12, 17, 18, 19]);
-monthly("globex-pay", "cust-102", [83, 53, 23], "08:30:00", 1100, "Halifax Mortgage");
-// cust-103: occasional online shopper.
-everyday("globex-pay", "cust-103", 2, ["ASOS", "eBay", "Argos"], 12, 90, [13, 19, 20, 21]);
+// cust-g1: small business. BrightHR Payroll Services £3,200 monthly; Staples, BT Business; median ~£120.
+everyday("globex-pay", "cust-g1", 3, ["Staples", "BT Business"], 70, 170, [9, 10, 11, 14, 15, 16]);
+monthly("globex-pay", "cust-g1", [86, 56, 26], "08:00:00", 3200, "BrightHR Payroll Services");
+// cust-g2: Currys (£30-120), Waitrose, Uber, Spotify; median ~£40.
+everyday("globex-pay", "cust-g2", 1, ["Currys"], 30, 120, [11, 15, 18]);
+everyday("globex-pay", "cust-g2", 4, ["Waitrose", "Uber"], 22, 60, [8, 12, 18, 19, 22]);
+monthly("globex-pay", "cust-g2", [84, 54, 24], "07:30:00", 11.99, "Spotify");
+// cust-g3: Lidl, Greggs, Trainline; median ~£18. (Their Aviva Insurance ~£1,180 in Dec 2025 is deliberately
+// outside the 90-day lookback, so it is not seeded here.)
+everyday("globex-pay", "cust-g3", 4, ["Lidl", "Greggs", "Trainline"], 6, 30, [8, 12, 13, 17, 18]);
 
 records.sort((a, b) => a.tenant_id.localeCompare(b.tenant_id) || a.customer_id.localeCompare(b.customer_id) || b.days_ago - a.days_ago);
 writeFileSync(

@@ -6,6 +6,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer, createMcpHandler, type McpHttpHandler } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import {
   CustomerHistoryInputSchema,
   CustomerHistoryOutputSchema,
@@ -19,6 +20,16 @@ import type { HistoryRepository } from "./repo.js";
 
 export const MCP_PATH = "/mcp";
 
+/**
+ * Contract input plus an optional, backward-compatible `exclude_transaction_ids`: the agent passes the current
+ * batch's ids so re-analysed transactions (e.g. repeated eval runs) never count as their own history.
+ * [Request to lead] fold this optional field into CustomerHistoryInputSchema.
+ */
+export const HistoryToolServerInputSchema = CustomerHistoryInputSchema.extend({
+  exclude_transaction_ids: z.array(z.string()).max(100).optional(),
+});
+export type HistoryToolServerInput = z.infer<typeof HistoryToolServerInputSchema>;
+
 export interface HistoryServiceOptions {
   repo: HistoryRepository;
   /** Clock override for tests. */
@@ -27,15 +38,21 @@ export interface HistoryServiceOptions {
 
 /** Pure service function behind the MCP tool (also unit-testable without MCP). */
 export const getCustomerHistory = async (
-  input: CustomerHistoryInput,
+  input: CustomerHistoryInput & { exclude_transaction_ids?: string[] | undefined },
   { repo, now = () => new Date() }: HistoryServiceOptions,
 ): Promise<CustomerHistoryOutput> => {
   const to = now();
   const from = new Date(to.getTime() - input.lookback_days * 86_400_000);
   const ids = [...new Set(input.customer_ids)];
+  const exclude = new Set(input.exclude_transaction_ids ?? []);
   const customers = await Promise.all(
     ids.map(async (id) =>
-      computeProfile(id, await repo.listForCustomer(input.tenant_id, id, from.toISOString(), to.toISOString())),
+      computeProfile(
+        id,
+        (await repo.listForCustomer(input.tenant_id, id, from.toISOString(), to.toISOString())).filter(
+          (r) => !exclude.has(r.transaction_id),
+        ),
+      ),
     ),
   );
   return { customers };
@@ -49,7 +66,7 @@ export const createHistoryMcpServer = (opts: HistoryServiceOptions): McpServer =
       title: "Customer history",
       description:
         "Returns a spending profile (median, p95, known merchants, usual UTC hours, first seen) per customer for one tenant.",
-      inputSchema: CustomerHistoryInputSchema,
+      inputSchema: HistoryToolServerInputSchema,
       outputSchema: CustomerHistoryOutputSchema,
       annotations: { readOnlyHint: true },
     },

@@ -5,9 +5,19 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "bin": { "mcp-history": "dist/bin.js" },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "mcp-history": "dist/bin.js"
+  },
   "scripts": {
+    "build:deps": "npm run build --prefix ../.. -w @risk-monitor/contracts",
+    "prebuild": "npm run build:deps",
+    "pretypecheck": "npm run build:deps",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
