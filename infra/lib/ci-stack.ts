@@ -6,8 +6,12 @@
  * bootstrap roles (deploy, file/image publishing, lookup), which do the real work through
  * CloudFormation. It also gets two read-only calls the eval gate needs (stack outputs and
  * the Cognito client secrets of the demo tenants).
+ *
+ * It also owns the prompt and eval registry (three DynamoDB tables). They are governance records,
+ * so they live with the pipeline, not with the app stack, and are retained if a stack is deleted.
  */
-import { Aws, CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
+import { Aws, CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as iam from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 
@@ -28,6 +32,14 @@ export interface CiStackProps extends StackProps {
 
 export const GITHUB_OIDC_URL = "https://token.actions.githubusercontent.com";
 export const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
+
+/** Must match packages/evals/src/registry.ts REGISTRY_TABLES / EVAL_RUNS_BY_SET_INDEX. */
+export const REGISTRY = {
+  prompts: "risk-monitor-prompts",
+  evalSets: "risk-monitor-eval-sets",
+  evalRuns: "risk-monitor-eval-runs",
+  bySetIndex: "by-eval-set",
+} as const;
 
 export class CiStack extends Stack {
   readonly deployRole: iam.Role;
@@ -99,6 +111,34 @@ export class CiStack extends Stack {
         resources: [
           `arn:${Aws.PARTITION}:secretsmanager:${Aws.REGION}:${Aws.ACCOUNT_ID}:secret:risk-monitor/webhook-key/*`,
         ],
+      }),
+    );
+
+    /* Prompt and eval registry. Git is the source of truth; the pipeline publishes here. */
+    const registryTable = (id: string, tableName: string, sortKey?: string) =>
+      new dynamodb.Table(this, id, {
+        tableName,
+        partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
+        ...(sortKey ? { sortKey: { name: sortKey, type: dynamodb.AttributeType.STRING } } : {}),
+        billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+        encryption: dynamodb.TableEncryption.AWS_MANAGED,
+        pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+        removalPolicy: RemovalPolicy.RETAIN, // audit trail outlives any stack
+      });
+    const prompts = registryTable("PromptsTable", REGISTRY.prompts);
+    const evalSets = registryTable("EvalSetsTable", REGISTRY.evalSets);
+    const evalRuns = registryTable("EvalRunsTable", REGISTRY.evalRuns, "sk");
+    evalRuns.addGlobalSecondaryIndex({
+      indexName: REGISTRY.bySetIndex,
+      partitionKey: { name: "eval_set", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "finished_at", type: dynamodb.AttributeType.STRING },
+    });
+    this.deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: "PublishToRegistry",
+        // Write-once is enforced by conditional puts in the publisher; no Update/Delete is granted.
+        actions: ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:Query"],
+        resources: [prompts.tableArn, evalSets.tableArn, evalRuns.tableArn, `${evalRuns.tableArn}/index/${REGISTRY.bySetIndex}`],
       }),
     );
 

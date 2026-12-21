@@ -26,7 +26,7 @@ describe("RiskMonitorCiStack", () => {
     });
   });
 
-  it("can only assume the CDK bootstrap roles (plus three read-only calls)", () => {
+  it("can only assume the CDK bootstrap roles (plus three read-only calls and the registry)", () => {
     const policies = template.findResources("AWS::IAM::Policy");
     const statements = Object.values(policies).flatMap((p) => p.Properties.PolicyDocument.Statement);
     const actions = statements.flatMap((s: { Action: string | string[] }) =>
@@ -39,10 +39,29 @@ describe("RiskMonitorCiStack", () => {
         "cloudformation:DescribeStacks",
         "cognito-idp:DescribeUserPoolClient",
         "secretsmanager:GetSecretValue",
+        "dynamodb:PutItem",
+        "dynamodb:GetItem",
+        "dynamodb:Query",
       ]),
     );
+    expect(actions).not.toContain("dynamodb:DeleteItem");
+    expect(actions).not.toContain("dynamodb:UpdateItem");
     expect(JSON.stringify(statements)).toContain("secret:risk-monitor/webhook-key/*");
     expect(JSON.stringify(statements)).toContain("cdk-hnb659fds-deploy-role-");
+  });
+
+  it("owns the prompt and eval registry: three retained, encrypted, point-in-time-recoverable tables", () => {
+    template.resourceCountIs("AWS::DynamoDB::Table", 3);
+    for (const name of ["risk-monitor-prompts", "risk-monitor-eval-sets", "risk-monitor-eval-runs"]) {
+      template.hasResource("AWS::DynamoDB::Table", {
+        DeletionPolicy: "Retain",
+        Properties: { TableName: name, PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true } },
+      });
+    }
+    template.hasResourceProperties("AWS::DynamoDB::Table", {
+      TableName: "risk-monitor-eval-runs",
+      GlobalSecondaryIndexes: [{ IndexName: "by-eval-set" }],
+    });
   });
 
   it("creates the OIDC provider unless an existing one is passed", () => {

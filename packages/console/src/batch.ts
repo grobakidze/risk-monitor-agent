@@ -1,6 +1,6 @@
 /** Editable batch model: rows hold raw strings so half-typed values survive; validation uses the API's own schema. */
 import { AnalyzeRequestSchema, MAX_BATCH, type Transaction } from "@risk-monitor/contracts/schemas";
-import fixtures from "../../evals/fixtures/scenarios.json";
+import fixtures from "../../evals/fixtures/sets/tuning/1.0.0.json";
 
 export interface Row {
   key: number;

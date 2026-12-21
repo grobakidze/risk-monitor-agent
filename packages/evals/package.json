@@ -7,9 +7,13 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "eval": "tsc -p tsconfig.json && node dist/run.js"
+    "eval": "tsc -p tsconfig.json && node dist/run.js",
+    "registry": "node dist/registry.js",
+    "check-versioning": "node dist/versioning.js"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1195.0",
+    "@aws-sdk/lib-dynamodb": "^3.1195.0",
     "@risk-monitor/contracts": "*",
     "zod": "^4.6.7"
   }

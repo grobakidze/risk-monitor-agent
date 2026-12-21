@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { TransactionSchema } from "@risk-monitor/contracts";
@@ -38,13 +40,46 @@ export const ScenarioSchema = z
 export type Scenario = z.infer<typeof ScenarioSchema>;
 
 export const ScenarioFileSchema = z
-  .object({ version: z.string(), scenarios: z.array(ScenarioSchema).min(1) })
+  .object({
+    version: z.string().regex(/^\d+\.\d+\.\d+$/),
+    name: z.string().regex(/^[a-z0-9-]+$/).optional(),
+    description: z.string().optional(),
+    scenarios: z.array(ScenarioSchema).min(1),
+  })
   .refine((f) => new Set(f.scenarios.map((s) => s.id)).size === f.scenarios.length, "scenario ids must be unique");
 
-export const DEFAULT_SCENARIOS_FILE = fileURLToPath(new URL("../fixtures/scenarios.json", import.meta.url));
+/**
+ * Eval sets are versioned like prompts: fixtures/sets/<name>/<version>.json, immutable once published
+ * (CI rejects edits; a change is a new version). Their SHA-256 is recorded with every eval run.
+ */
+export const SETS_DIR = fileURLToPath(new URL("../fixtures/sets/", import.meta.url));
+export const setPath = (name: string, version: string, dir = SETS_DIR) => join(dir, name, `${version}.json`);
+export const DEFAULT_SCENARIOS_FILE = setPath("tuning", "1.0.0");
 
-export const loadScenarios = async (path = DEFAULT_SCENARIOS_FILE): Promise<Scenario[]> =>
-  ScenarioFileSchema.parse(JSON.parse(await readFile(path, "utf8"))).scenarios;
+export const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
+
+export interface EvalSet {
+  name: string;
+  version: string;
+  sha256: string;
+  scenarios: Scenario[];
+}
+
+/** Load a set file; name/version come from the file (falling back to the path for name). */
+export const loadSetFile = async (path: string): Promise<EvalSet> => {
+  const raw = await readFile(path);
+  const f = ScenarioFileSchema.parse(JSON.parse(raw.toString("utf8")));
+  const name = f.name ?? path.split(/[\\/]/).at(-2) ?? "custom";
+  return { name, version: f.version, sha256: sha256(raw), scenarios: f.scenarios };
+};
+
+export const loadSet = async (name: string, version: string, dir = SETS_DIR): Promise<EvalSet> => {
+  const set = await loadSetFile(setPath(name, version, dir));
+  if (set.name !== name || set.version !== version) throw new Error(`${name}/${version}.json declares ${set.name}@${set.version}`);
+  return set;
+};
+
+export const loadScenarios = async (path = DEFAULT_SCENARIOS_FILE): Promise<Scenario[]> => (await loadSetFile(path)).scenarios;
 
 export const filterScenarios = (scenarios: Scenario[], tag?: string) =>
   tag ? scenarios.filter((s) => s.tags.includes(tag as Tag) || s.id === tag) : scenarios;

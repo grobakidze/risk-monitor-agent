@@ -120,7 +120,7 @@ Then set the repo variable `AWS_REGION` and the repo secret `AWS_DEPLOY_ROLE_ARN
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | PR, push | typecheck, unit tests (stub LLM), `cdk synth` |
+| [`ci.yml`](.github/workflows/ci.yml) | PR, push | versioning guard, typecheck, unit tests (stub LLM), `cdk synth`, console Playwright tests |
 | [`deploy.yml`](.github/workflows/deploy.yml) | push to `main` | test → `cdk deploy` (new image → **new immutable runtime version** on `canary`) → **real-LLM eval gate against canary** → approval (environment `production`) → **promote**: commit `stable=N` to [`config/release.json`](config/release.json) and redeploy |
 | [`rollback.yml`](.github/workflows/rollback.yml) | manual, `version=N` | `stable=N`, deploy. No rebuild, takes seconds |
 
@@ -132,6 +132,32 @@ Then set the repo variable `AWS_REGION` and the repo secret `AWS_DEPLOY_ROLE_ARN
 
 `prompt_version` is returned in every response and stored with every result and webhook. AWS access uses OIDC (no static keys), and the deploy role can only assume the CDK bootstrap roles.
 
+### Versioned evaluation and the prompt registry
+
+The evaluation is versioned as carefully as the prompts it judges.
+
+- **Eval sets** are immutable files: `packages/evals/fixtures/sets/<name>/<version>.json`.
+  - `tuning@1.0.0`: the 21 scenarios prompts were written against. It runs as a regression check.
+  - `holdout@1.0.0`: 12 scenarios with 55 transactions, written by a separate agent that never saw the prompts or the tuning set, so passing it is evidence the prompt generalises.
+- **The gate** ([`config/eval-gate.json`](config/eval-gate.json), versioned) names the sets a release must pass and the thresholds.
+- **A versioning guard** runs in CI on every commit. It enforces two rules:
+  - Published prompt and eval-set versions are immutable: they can be added, never edited, renamed or deleted.
+  - One commit may not change both the agent's behaviour (prompts, `config/defaults.json`) and its evaluation (eval sets, gate). This stops a prompt from "passing" because the bar moved with it.
+- **The registry** is three DynamoDB tables in `RiskMonitorCiStack`, retained and with point-in-time recovery. Git stays the source of truth, and the pipeline publishes to the tables:
+
+  | Table | Key | Contents |
+  |---|---|---|
+  | `risk-monitor-prompts` | `role#version` | text, SHA-256, git SHA. Write-once: re-publishing a version with different content fails the deploy. |
+  | `risk-monitor-eval-sets` | `name#version` | scenarios, SHA-256 |
+  | `risk-monitor-eval-runs` | `PROMPTS#<hash of both prompts>` + time and set | every gate run: metrics, checks, thresholds, eval set and its hash, gate version, models, runtime version, ring, git SHA, CI run link. GSI `by-eval-set` compares prompts on the same set. |
+
+  Runs are keyed by content hash, not by label, so a stat always points at the exact prompt text that produced it. The agent never reads the registry at runtime: prompts are baked into the immutable image, so editing a row can't change live behaviour.
+
+```bash
+npm run registry -w @risk-monitor/evals -- history --prompt screen@1.0.1   # every gate run of that prompt
+npm run registry -w @risk-monitor/evals -- history --set holdout@1.0.0     # all prompts compared on one set
+```
+
 ---
 
 ## Repository layout
@@ -142,7 +168,7 @@ packages/agent         Strands agent: signals, two stages, tools, policy gate, A
 packages/mcp-history   MCP server (streamable HTTP): get_customer_history; seed data
 packages/api           Lambda adapter (API Gateway + Function URL) and local gateway, one shared core
 packages/mock-webhook  Webhook receiver (local + Lambda), dedupes on event_id
-packages/evals         21 labelled scenarios (fraud, legit-but-odd, prompt injection, normal) + eval runner
+packages/evals         versioned eval sets (tuning 21, held-out 12), eval runner, registry publisher, versioning guard
 packages/console       React operator console (Vite) + local credential-holding proxy
 infra                  CDK app (RiskMonitorStack, RiskMonitorCiStack)
 prompts/, config/      Versioned prompts; model ids, thresholds, release pins
@@ -163,7 +189,7 @@ prompts/, config/      Versioned prompts; model ids, thresholds, release pins
 
 - **Everything that affects behaviour is versioned together and is immutable.** Prompts are versioned files (`prompts/screen/1.0.1.md`), model ids and thresholds live in `config/defaults.json`, and both are baked into the image. Each deploy creates a new **immutable AgentCore runtime version**. Every response, stored result and webhook records `prompt_version` and `models`, so any verdict can be traced to the exact prompt that produced it.
 - **Ring-based rollout.** Endpoints `canary` and `stable` point at runtime versions. `canary` follows the newest version, and `stable` is pinned in `config/release.json`. Each tenant is assigned to a ring, so internal and pilot tenants get the new prompt first while everyone else stays on the proven version.
-- **A gate on behaviour, not just on code.** Unit tests can't tell you whether a prompt change made the model worse. The pipeline therefore runs labelled scenarios against `canary` with the real models. It checks fraud recall, false-positive rate, prompt-injection resistance and webhook delivery, and promotion is blocked if any threshold fails. A human then approves the move to `stable`.
+- **A gate on behaviour, not just on code.** Unit tests can't tell you whether a prompt change made the model worse. The pipeline therefore runs labelled scenarios against `canary` with the real models. It checks fraud recall, false-positive rate, prompt-injection resistance and webhook delivery, and promotion is blocked if any threshold fails. A human then approves the move to `stable`. The gate includes a held-out set the prompt author never saw, and every result is stored in a registry keyed by the prompts' SHA-256 (see [Versioned evaluation](#versioned-evaluation-and-the-prompt-registry)).
 - **The API contract is versioned separately** (`/v1`, shared Zod schemas). Prompt changes may change verdicts but never the response shape. Contract changes are additive only.
 
 ### 2. The new version starts producing false positives. How do you roll back quickly?

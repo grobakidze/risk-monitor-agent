@@ -97,6 +97,7 @@ jobs:
     env:
       USER_POOL_ID: ${{ needs.deploy-canary.outputs.user_pool_id }}
       TENANT_CLIENTS: ${{ needs.deploy-canary.outputs.tenant_clients }}
+      RUNTIME_VERSION: ${{ needs.deploy-canary.outputs.canary_version }} # recorded with each eval run
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -144,6 +145,9 @@ jobs:
           echo "EVAL_RECEIVER_KEYS_FILE=$RUNNER_TEMP/receiver-keys.txt" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
+      - name: Publish prompts and eval sets to the registry (write-once)
+        # Fails if a published version's content changed: versions are immutable.
+        run: npm run registry -w @risk-monitor/evals -- register
       - name: Real-LLM eval gate against canary
         run: |
           # Public path end to end (Cognito -> API Gateway -> adapter -> AgentCore canary endpoint).
@@ -152,7 +156,9 @@ jobs:
           while IFS= read -r c; do clients+=(--client "$c"); done < <(
             jq -r '.[] | "\(.tenant_id)=\(.client_id):\(.client_secret)"' "$EVAL_CLIENTS_FILE")
           while IFS= read -r k; do clients+=(--receiver-key "$k"); done < "$EVAL_RECEIVER_KEYS_FILE"
-          npm run eval -- --channel canary \
+          # Sets and thresholds come from config/eval-gate.json (tuning = regression, holdout = held out).
+          # --record writes each set's result to the eval-runs table, keyed by the prompts' hashes.
+          npm run eval -- --channel canary --record \
             --api "$EVAL_API_URL" \
             --token-url "$EVAL_TOKEN_URL" \
             "${clients[@]}" \

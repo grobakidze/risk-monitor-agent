@@ -3,7 +3,9 @@ import { eventId, RISK_ORDER, type AnalyzeResponse, type RiskLevel } from "@risk
 import { ClientCredentialsTokens, StaticTokens, parseClient, splitPair } from "./auth.js";
 import { DEFAULT_THRESHOLDS } from "./metrics.js";
 import { mapPool, parseCli, runEval, type EvalOptions } from "./run.js";
-import { DEFAULT_SCENARIOS_FILE, loadScenarios } from "./scenarios.js";
+import { DEFAULT_SCENARIOS_FILE, loadScenarios, loadSetFile } from "./scenarios.js";
+
+const tuning = { set: await loadSetFile(DEFAULT_SCENARIOS_FILE), role: "regression" as const };
 
 const thresholds: Record<string, RiskLevel> = { "acme-bank": "high", "globex-pay": "review" };
 const TOKENS: Record<string, string> = { "tok-acme": "acme-bank", "tok-globex": "globex-pay" };
@@ -63,7 +65,8 @@ const baseOpts = (over: Partial<EvalOptions> = {}): EvalOptions => ({
   thresholds: DEFAULT_THRESHOLDS,
   out: "unused",
   concurrency: 3,
-  scenariosFile: DEFAULT_SCENARIOS_FILE,
+  gateFile: "unused",
+  record: false,
   notifyThresholds: thresholds,
   webhookWaitMs: 0,
   requestTimeoutMs: 5000,
@@ -73,7 +76,7 @@ const baseOpts = (over: Partial<EvalOptions> = {}): EvalOptions => ({
 describe("runEval (fake gateway + receiver)", () => {
   it("passes when the system behaves as labelled; sends extra_body (spoofed tenant_id) as-is", async () => {
     const { fetchImpl, bodies } = await fakeWorld();
-    const { passed, report, markdown } = await runEval(baseOpts(), fetchImpl);
+    const { passed, report, markdown } = await runEval(baseOpts(), tuning, fetchImpl);
     expect(report.checks.filter((c) => c.pass === false)).toEqual([]);
     expect(passed).toBe(true);
     expect(report.metrics.webhook.expected).toBeGreaterThan(0);
@@ -83,7 +86,7 @@ describe("runEval (fake gateway + receiver)", () => {
 
   it("fails on a missed fraud", async () => {
     const { fetchImpl } = await fakeWorld({ missFraud: "ct-5" });
-    const { passed, report, markdown } = await runEval(baseOpts(), fetchImpl);
+    const { passed, report, markdown } = await runEval(baseOpts(), tuning, fetchImpl);
     expect(passed).toBe(false);
     expect(report.metrics.fraud_missed).toContain("fraud-card-testing/ct-5");
     expect(markdown).toContain("❌ FAILED");
@@ -91,12 +94,12 @@ describe("runEval (fake gateway + receiver)", () => {
 
   it("fails on cross-tenant webhook delivery and on missing webhooks", async () => {
     const leak = await fakeWorld({ leakTo: "acme-bank" });
-    const r1 = await runEval(baseOpts(), leak.fetchImpl);
+    const r1 = await runEval(baseOpts(), tuning, leak.fetchImpl);
     expect(r1.report.metrics.tenant_isolation_violations.length).toBeGreaterThan(0);
     expect(r1.passed).toBe(false);
 
     const drop = await fakeWorld({ dropWebhooks: true });
-    const r2 = await runEval(baseOpts(), drop.fetchImpl);
+    const r2 = await runEval(baseOpts(), tuning, drop.fetchImpl);
     expect(r2.report.metrics.webhook_delivery).toBe(0);
     expect(r2.passed).toBe(false);
   });
@@ -104,7 +107,7 @@ describe("runEval (fake gateway + receiver)", () => {
   it("--filter restricts scenarios; webhook check is n/a without --receiver", async () => {
     const { fetchImpl } = await fakeWorld();
     const { receiver: _r, ...noReceiver } = baseOpts();
-    const { report } = await runEval({ ...noReceiver, filter: "normal" }, fetchImpl);
+    const { report } = await runEval({ ...noReceiver, filter: "normal" }, tuning, fetchImpl);
     expect(report.runs.every((r) => r.tags.includes("normal"))).toBe(true);
     expect(report.checks.find((c) => c.name === "webhook_delivery")!.pass).toBeNull();
     expect(report.checks.find((c) => c.name === "fraud_recall")!.pass).toBeNull();
@@ -113,7 +116,7 @@ describe("runEval (fake gateway + receiver)", () => {
   it("records HTTP failures", async () => {
     const fetchImpl = vi.fn(async () => new Response('{"error":{"code":"timeout","message":"x"}}', { status: 504 }));
     const { receiver: _r, ...noReceiver } = baseOpts();
-    const { report, passed } = await runEval({ ...noReceiver, filter: "fraud-gift-card-spree" }, fetchImpl as unknown as typeof fetch);
+    const { report, passed } = await runEval({ ...noReceiver, filter: "fraud-gift-card-spree" }, tuning, fetchImpl as unknown as typeof fetch);
     expect(report.metrics.requests_failed).toBe(1);
     expect(report.runs[0]!.status).toBe(504);
     expect(passed).toBe(false);

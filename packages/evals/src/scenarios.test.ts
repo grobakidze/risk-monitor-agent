@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filterScenarios, loadScenarios } from "./scenarios.js";
 
-describe("fixtures/scenarios.json", async () => {
+describe("fixtures/sets/tuning/1.0.0.json", async () => {
   const scenarios = await loadScenarios();
 
   it("has 18–22 valid scenarios covering every tag and both tenants", () => {

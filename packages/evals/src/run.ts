@@ -19,6 +19,7 @@ import {
 import { ClientCredentialsTokens, StaticTokens, parseClient, splitPair, type TokenProvider } from "./auth.js";
 import {
   DEFAULT_THRESHOLDS,
+  isFlag,
   allPassed,
   checkWebhooks,
   computeMetrics,
@@ -28,7 +29,9 @@ import {
   type Thresholds,
 } from "./metrics.js";
 import { renderMarkdown } from "./report.js";
-import { DEFAULT_SCENARIOS_FILE, filterScenarios, loadScenarios, type Scenario } from "./scenarios.js";
+import { DEFAULT_GATE_FILE, loadGate, loadPrompts, type GateConfig } from "./gate.js";
+import { docClient, recordRun } from "./registry.js";
+import { filterScenarios, loadSet, loadSetFile, type EvalSet, type Scenario } from "./scenarios.js";
 
 export const DEFAULT_TENANTS_FILE = fileURLToPath(new URL("../../../config/tenants.local.json", import.meta.url));
 
@@ -42,7 +45,11 @@ export interface EvalOptions {
   out: string;
   filter?: string;
   concurrency: number;
-  scenariosFile: string;
+  /** Explicit scenario file (ad hoc runs). Without it, the sets named in the gate config are run. */
+  scenariosFile?: string;
+  gateFile: string;
+  /** Write each set's result to the eval-runs registry table. */
+  record: boolean;
   notifyThresholds: Record<string, RiskLevel>;
   webhookWaitMs: number;
   requestTimeoutMs: number;
@@ -52,7 +59,7 @@ export interface EvalOptions {
 
 const USAGE = `Usage: npm run eval -- --api <baseUrl> (--token <tenant>=<bearer> ... | --token-url <url> --client <tenant>=<id>:<secret> ...)
   [--receiver <mock receiver base url>] [--receiver-key <tenant>=<x-api-key> ...] [--thresholds <json|file>] [--out <dir>] [--filter <tag|scenario id>]
-  [--concurrency <n>] [--scenarios <file>] [--tenants <tenants.json>] [--webhook-wait <seconds>] [--scope <scope>]
+  [--concurrency <n>] [--scenarios <file> | --gate <eval-gate.json>] [--record] [--tenants <tenants.json>] [--webhook-wait <seconds>] [--scope <scope>]
   [--channel stable|canary]   test a specific release ring (eval gate uses canary)`;
 
 export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
@@ -71,6 +78,8 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
       filter: { type: "string" },
       concurrency: { type: "string", default: "2" },
       scenarios: { type: "string" },
+      gate: { type: "string" },
+      record: { type: "boolean", default: false },
       tenants: { type: "string" },
       "webhook-wait": { type: "string", default: "30" },
       "request-timeout": { type: "string", default: "90" },
@@ -92,7 +101,9 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
     tokens = new StaticTokens(map);
   }
 
-  let thresholds = DEFAULT_THRESHOLDS;
+  // Thresholds come from the versioned gate config; --thresholds overrides for ad hoc runs.
+  const gateFile = values.gate ?? DEFAULT_GATE_FILE;
+  let thresholds = values.scenarios ? DEFAULT_THRESHOLDS : (await loadGate(gateFile)).thresholds;
   if (values.thresholds) {
     const raw = values.thresholds.trim().startsWith("{") ? values.thresholds : await readFile(values.thresholds, "utf8");
     thresholds = { ...DEFAULT_THRESHOLDS, ...(JSON.parse(raw) as Partial<Thresholds>) };
@@ -116,7 +127,9 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
     out: values.out!,
     ...(values.filter ? { filter: values.filter } : {}),
     concurrency,
-    scenariosFile: values.scenarios ?? DEFAULT_SCENARIOS_FILE,
+    ...(values.scenarios ? { scenariosFile: values.scenarios } : {}),
+    gateFile,
+    record: values.record ?? false,
     notifyThresholds: Object.fromEntries(tenantProfiles.map((t) => [t.tenant_id, t.notify_threshold])),
     webhookWaitMs: Number(values["webhook-wait"]) * 1000,
     requestTimeoutMs: Number(values["request-timeout"]) * 1000,
@@ -182,9 +195,15 @@ export const fetchReceived = async (
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export const runEval = async (opts: EvalOptions, fetchImpl: typeof fetch = fetch) => {
+export interface SetContext {
+  set: EvalSet;
+  role: "regression" | "holdout" | "adhoc";
+  gate?: { version: string; sha256: string };
+}
+
+export const runEval = async (opts: EvalOptions, ctx: SetContext, fetchImpl: typeof fetch = fetch) => {
   const started_at = new Date().toISOString();
-  const scenarios = filterScenarios(await loadScenarios(opts.scenariosFile), opts.filter);
+  const scenarios = filterScenarios(ctx.set.scenarios, opts.filter);
   if (scenarios.length === 0) throw new Error(`no scenarios match --filter ${opts.filter}`);
 
   const runs = await mapPool(scenarios, opts.concurrency, async (s) => {
@@ -215,14 +234,23 @@ export const runEval = async (opts: EvalOptions, fetchImpl: typeof fetch = fetch
     started_at,
     finished_at,
     ...(opts.filter ? { filter: opts.filter } : {}),
-    ...(opts.receiver ? { receiver: opts.receiver } : {}),
+    // The receiver URL is deliberately not recorded: reports are CI artifacts on a public repo.
+    webhooks_checked: Boolean(opts.receiver),
+    ...(opts.channel ? { channel: opts.channel } : {}),
+    eval_set: { name: ctx.set.name, version: ctx.set.version, sha256: ctx.set.sha256, role: ctx.role },
+    ...(ctx.gate ? { gate: ctx.gate } : {}),
+    git_sha: process.env.GITHUB_SHA ?? "local",
+    models: [...new Set(runs.flatMap((r) => (r.response ? [`${r.response.models.screen} / ${r.response.models.review ?? "none"}`] : [])))],
     prompt_versions: [
       ...new Set(runs.flatMap((r) => (r.response ? [`screen ${r.response.prompt_version.screen} / review ${r.response.prompt_version.review}`] : []))),
     ],
   };
   const markdown = renderMarkdown(meta, metrics, checks, runs);
+  const firstOk = runs.find((r) => r.response)?.response;
   const report = {
     meta,
+    /** What was measured (all responses in a run share one runtime version). */
+    measured: firstOk ? { prompt_version: firstOk.prompt_version, models: firstOk.models } : undefined,
     passed: allPassed(checks),
     thresholds: opts.thresholds,
     checks,
@@ -253,6 +281,18 @@ export const runEval = async (opts: EvalOptions, fetchImpl: typeof fetch = fetch
   return { report, markdown, passed: report.passed };
 };
 
+const isCorrect = (expected: string | undefined, level: RiskLevel) =>
+  expected === "either" || (expected === "flag" && isFlag(level)) || (expected === "clear" && !isFlag(level));
+
+/** The sets to run: an explicit --scenarios file, or every set the gate config names. */
+const resolveSets = async (opts: EvalOptions): Promise<{ contexts: SetContext[]; gate?: GateConfig }> => {
+  if (opts.scenariosFile) return { contexts: [{ set: await loadSetFile(opts.scenariosFile), role: "adhoc" }] };
+  const gate = await loadGate(opts.gateFile);
+  const contexts: SetContext[] = [];
+  for (const s of gate.sets) contexts.push({ set: await loadSet(s.name, s.version), role: s.role, gate: { version: gate.version, sha256: gate.sha256 } });
+  return { contexts, gate };
+};
+
 const main = async () => {
   let opts: EvalOptions;
   try {
@@ -261,21 +301,54 @@ const main = async () => {
     console.error((err as Error).message);
     process.exit(2);
   }
-  console.error(`Running eval against ${opts.api}${opts.receiver ? ` (receiver ${opts.receiver})` : ""}`);
-  const { report, markdown, passed } = await runEval(opts);
+  const { contexts, gate } = await resolveSets(opts);
+  const prompts = opts.record ? await loadPrompts() : [];
+  const db = opts.record ? docClient() : undefined;
+  console.error(`Running eval against ${opts.api}${gate ? ` (gate ${gate.version}: ${contexts.map((c) => `${c.set.name}@${c.set.version}`).join(", ")})` : ""}`);
 
   const outDir = resolve(opts.out);
   await mkdir(outDir, { recursive: true });
-  const stamp = report.meta.finished_at.replace(/[:.]/g, "-");
-  const jsonPath = join(outDir, `eval-${stamp}.local.json`);
-  const mdPath = join(outDir, `eval-${stamp}.local.md`);
-  await writeFile(jsonPath, JSON.stringify(report, null, 2) + "\n");
-  await writeFile(mdPath, markdown);
-  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+  let allOk = true;
+  for (const ctx of contexts) {
+    console.error(`\n== ${ctx.set.name}@${ctx.set.version} (${ctx.role}, sha256 ${ctx.set.sha256.slice(0, 12)}…)`);
+    const { report, markdown, passed } = await runEval(opts, ctx);
+    allOk &&= passed;
+    const stamp = report.meta.finished_at.replace(/[:.]/g, "-");
+    const base = join(outDir, `eval-${ctx.set.name}-${ctx.set.version}-${stamp}.local`);
+    await writeFile(`${base}.json`, JSON.stringify(report, null, 2) + "\n");
+    await writeFile(`${base}.md`, markdown);
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+    console.log(markdown);
+    console.error(`Report: ${base}.json`);
 
-  console.log(markdown);
-  console.error(`Report: ${jsonPath}\nSummary: ${mdPath}`);
-  process.exit(passed ? 0 : 1);
+    const first = report.measured;
+    if (db && first) {
+      const item = await recordRun(db, prompts, {
+        set: { name: ctx.set.name, version: ctx.set.version, sha256: ctx.set.sha256, role: ctx.role },
+        gate: ctx.gate ?? { version: "adhoc", sha256: "" },
+        prompt_versions: first.prompt_version,
+        models: first.models,
+        passed,
+        checks: report.checks,
+        metrics: report.metrics,
+        thresholds: report.thresholds,
+        started_at: report.meta.started_at,
+        finished_at: report.meta.finished_at,
+        ...(opts.channel ? { channel: opts.channel } : {}),
+        per_scenario: report.runs.map((r) => ({
+          id: r.scenario_id,
+          tags: r.tags,
+          status: r.status,
+          total: r.findings?.length ?? 0,
+          correct: (r.findings ?? []).filter((f) => isCorrect(f.expected, f.risk_level)).length,
+        })),
+      });
+      console.error(`Recorded in registry: ${item.pk} / ${item.sk}`);
+    } else if (db) {
+      console.error("Not recorded: no successful response to read the prompt versions from");
+    }
+  }
+  process.exit(allOk ? 0 : 1);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
