@@ -36,6 +36,10 @@ export const AGENT_ENV = {
   DYNAMODB_ENDPOINT: "DYNAMODB_ENDPOINT", // local only
   MCP_HISTORY_URL: "MCP_HISTORY_URL", // e.g. http://mcp-history:8081/mcp; if unset and MCP_EMBEDDED=true, agent starts it in-process
   MCP_EMBEDDED: "MCP_EMBEDDED", // "true" in AgentCore (single container)
+  // Additive: explicit history source. "gateway" | "embedded" | "url" | "none".
+  // If unset: MCP_HISTORY_URL -> url, else MCP_EMBEDDED=true -> embedded, else none.
+  HISTORY_MODE: "HISTORY_MODE",
+  HISTORY_GATEWAY_URL: "HISTORY_GATEWAY_URL", // AgentCore Gateway MCP endpoint (…/mcp), SigV4-signed by the agent role
   PROMPTS_DIR: "PROMPTS_DIR", // default /app/prompts
   CONFIG_PATH: "CONFIG_PATH", // default /app/config/defaults.json
   LOG_LEVEL: "LOG_LEVEL",
