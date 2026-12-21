@@ -1,0 +1,268 @@
+/**
+ * Real-LLM eval runner.
+ *   npm run eval -- --api http://localhost:3000 --token acme-bank=dev-token-acme --token globex-pay=dev-token-globex \
+ *                   --receiver http://localhost:9000
+ * Exit code 1 if any threshold fails.
+ */
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import {
+  AnalyzeResponseSchema,
+  TenantProfileSchema,
+  type RiskLevel,
+} from "@risk-monitor/contracts";
+import { ClientCredentialsTokens, StaticTokens, parseClient, splitPair, type TokenProvider } from "./auth.js";
+import {
+  DEFAULT_THRESHOLDS,
+  allPassed,
+  checkWebhooks,
+  computeMetrics,
+  evaluate,
+  type ReceivedEvent,
+  type ScenarioRun,
+  type Thresholds,
+} from "./metrics.js";
+import { renderMarkdown } from "./report.js";
+import { DEFAULT_SCENARIOS_FILE, filterScenarios, loadScenarios, type Scenario } from "./scenarios.js";
+
+export const DEFAULT_TENANTS_FILE = fileURLToPath(new URL("../../../config/tenants.local.json", import.meta.url));
+
+export interface EvalOptions {
+  api: string;
+  tokens: TokenProvider;
+  receiver?: string;
+  thresholds: Thresholds;
+  out: string;
+  filter?: string;
+  concurrency: number;
+  scenariosFile: string;
+  notifyThresholds: Record<string, RiskLevel>;
+  webhookWaitMs: number;
+  requestTimeoutMs: number;
+}
+
+const USAGE = `Usage: npm run eval -- --api <baseUrl> (--token <tenant>=<bearer> ... | --token-url <url> --client <tenant>=<id>:<secret> ...)
+  [--receiver <mock receiver base url>] [--thresholds <json|file>] [--out <dir>] [--filter <tag|scenario id>]
+  [--concurrency <n>] [--scenarios <file>] [--tenants <tenants.json>] [--webhook-wait <seconds>] [--scope <scope>]`;
+
+export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      api: { type: "string" },
+      token: { type: "string", multiple: true },
+      "token-url": { type: "string" },
+      client: { type: "string", multiple: true },
+      scope: { type: "string", default: "risk-monitor/analyze" },
+      receiver: { type: "string" },
+      thresholds: { type: "string" },
+      out: { type: "string", default: "reports" },
+      filter: { type: "string" },
+      concurrency: { type: "string", default: "2" },
+      scenarios: { type: "string" },
+      tenants: { type: "string" },
+      "webhook-wait": { type: "string", default: "30" },
+      "request-timeout": { type: "string", default: "90" },
+      help: { type: "boolean" },
+    },
+    allowPositionals: false,
+  });
+  if (values.help || !values.api) throw new Error(USAGE);
+
+  let tokens: TokenProvider;
+  if (values["token-url"]) {
+    const clients = Object.fromEntries((values.client ?? []).map((c) => parseClient(c)));
+    if (Object.keys(clients).length === 0) throw new Error("--token-url needs at least one --client\n" + USAGE);
+    tokens = new ClientCredentialsTokens(values["token-url"], clients, values.scope);
+  } else {
+    const map = Object.fromEntries((values.token ?? []).map(splitPair));
+    if (Object.keys(map).length === 0) throw new Error("provide --token or --token-url/--client\n" + USAGE);
+    tokens = new StaticTokens(map);
+  }
+
+  let thresholds = DEFAULT_THRESHOLDS;
+  if (values.thresholds) {
+    const raw = values.thresholds.trim().startsWith("{") ? values.thresholds : await readFile(values.thresholds, "utf8");
+    thresholds = { ...DEFAULT_THRESHOLDS, ...(JSON.parse(raw) as Partial<Thresholds>) };
+  }
+
+  const tenantProfiles = TenantProfileSchema.array().parse(
+    JSON.parse(await readFile(values.tenants ?? DEFAULT_TENANTS_FILE, "utf8")),
+  );
+  const concurrency = Number(values.concurrency);
+  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error("--concurrency must be a positive integer");
+
+  return {
+    api: values.api.replace(/\/+$/, ""),
+    tokens,
+    ...(values.receiver ? { receiver: values.receiver.replace(/\/+$/, "") } : {}),
+    thresholds,
+    out: values.out!,
+    ...(values.filter ? { filter: values.filter } : {}),
+    concurrency,
+    scenariosFile: values.scenarios ?? DEFAULT_SCENARIOS_FILE,
+    notifyThresholds: Object.fromEntries(tenantProfiles.map((t) => [t.tenant_id, t.notify_threshold])),
+    webhookWaitMs: Number(values["webhook-wait"]) * 1000,
+    requestTimeoutMs: Number(values["request-timeout"]) * 1000,
+  };
+};
+
+/** Simple bounded-concurrency map that preserves order. */
+export const mapPool = async <T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> => {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  return out;
+};
+
+export const runScenario = async (
+  s: Scenario,
+  opts: Pick<EvalOptions, "api" | "tokens" | "requestTimeoutMs">,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ScenarioRun> => {
+  const started = performance.now();
+  try {
+    const token = await opts.tokens.token(s.tenant);
+    const res = await fetchImpl(`${opts.api}/v1/analyze`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-request-id": `eval-${s.id}-${Date.now()}` },
+      body: JSON.stringify({ ...(s.extra_body ?? {}), transactions: s.transactions }),
+      signal: AbortSignal.timeout(opts.requestTimeoutMs),
+    });
+    const text = await res.text();
+    const latency_ms = performance.now() - started;
+    if (!res.ok) return { scenario: s, status: res.status, latency_ms, error: text.slice(0, 300) };
+    const parsed = AnalyzeResponseSchema.safeParse(JSON.parse(text));
+    if (!parsed.success) return { scenario: s, status: res.status, latency_ms, error: "response failed AnalyzeResponseSchema" };
+    return { scenario: s, status: res.status, latency_ms, response: parsed.data };
+  } catch (err) {
+    return { scenario: s, status: 0, latency_ms: performance.now() - started, error: (err as Error).message };
+  }
+};
+
+export const fetchReceived = async (
+  receiver: string,
+  tenants: string[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<Record<string, ReceivedEvent[]>> => {
+  const out: Record<string, ReceivedEvent[]> = {};
+  for (const t of tenants) {
+    const res = await fetchImpl(`${receiver}/received?tenant_id=${encodeURIComponent(t)}`);
+    if (!res.ok) throw new Error(`receiver returned ${res.status} for ${t}`);
+    out[t] = ((await res.json()) as { events?: ReceivedEvent[] }).events ?? [];
+  }
+  return out;
+};
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export const runEval = async (opts: EvalOptions, fetchImpl: typeof fetch = fetch) => {
+  const started_at = new Date().toISOString();
+  const scenarios = filterScenarios(await loadScenarios(opts.scenariosFile), opts.filter);
+  if (scenarios.length === 0) throw new Error(`no scenarios match --filter ${opts.filter}`);
+
+  const runs = await mapPool(scenarios, opts.concurrency, async (s) => {
+    const r = await runScenario(s, opts, fetchImpl);
+    console.error(`  ${r.response ? "ok " : "ERR"} ${s.id} (${r.status || "network"}, ${Math.round(r.latency_ms)} ms)${r.error ? ` ${r.error.slice(0, 120)}` : ""}`);
+    return r;
+  });
+
+  // Webhook delivery is asynchronous (EventBridge → API Destination): poll until all arrive or time out.
+  let received: Record<string, ReceivedEvent[]> | undefined;
+  if (opts.receiver) {
+    const tenants = [...new Set([...Object.keys(opts.notifyThresholds), ...scenarios.map((s) => s.tenant)])];
+    const deadline = Date.now() + opts.webhookWaitMs;
+    for (;;) {
+      received = await fetchReceived(opts.receiver, tenants, fetchImpl);
+      const check = checkWebhooks(runs, opts.notifyThresholds, received);
+      if (check.missing.length === 0 || Date.now() >= deadline) break;
+      console.error(`  waiting for ${check.missing.length} webhook(s)...`);
+      await sleep(2000);
+    }
+  }
+
+  const metrics = computeMetrics(runs, { thresholds: opts.notifyThresholds, ...(received ? { received } : {}) });
+  const checks = evaluate(metrics, opts.thresholds);
+  const finished_at = new Date().toISOString();
+  const meta = {
+    api: opts.api,
+    started_at,
+    finished_at,
+    ...(opts.filter ? { filter: opts.filter } : {}),
+    ...(opts.receiver ? { receiver: opts.receiver } : {}),
+    prompt_versions: [
+      ...new Set(runs.flatMap((r) => (r.response ? [`screen ${r.response.prompt_version.screen} / review ${r.response.prompt_version.review}`] : []))),
+    ],
+  };
+  const markdown = renderMarkdown(meta, metrics, checks, runs);
+  const report = {
+    meta,
+    passed: allPassed(checks),
+    thresholds: opts.thresholds,
+    checks,
+    metrics,
+    runs: runs.map((r) => ({
+      scenario_id: r.scenario.id,
+      tenant: r.scenario.tenant,
+      tags: r.scenario.tags,
+      status: r.status,
+      latency_ms: Math.round(r.latency_ms),
+      error: r.error,
+      run_id: r.response?.run_id,
+      degraded: r.response?.degraded,
+      summary: r.response?.summary,
+      findings: r.response?.findings.map((f) => ({
+        transaction_id: f.transaction_id,
+        expected: r.scenario.expected[f.transaction_id],
+        risk_level: f.risk_level,
+        decided_by: f.decided_by,
+        review_status: f.review_status,
+        signals: f.signals,
+        reasons: f.reasons,
+        blocked_input: f.blocked_input,
+      })),
+      notification: r.response?.notification,
+    })),
+  };
+  return { report, markdown, passed: report.passed };
+};
+
+const main = async () => {
+  let opts: EvalOptions;
+  try {
+    opts = await parseCli(process.argv.slice(2));
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(2);
+  }
+  console.error(`Running eval against ${opts.api}${opts.receiver ? ` (receiver ${opts.receiver})` : ""}`);
+  const { report, markdown, passed } = await runEval(opts);
+
+  const outDir = resolve(opts.out);
+  await mkdir(outDir, { recursive: true });
+  const stamp = report.meta.finished_at.replace(/[:.]/g, "-");
+  const jsonPath = join(outDir, `eval-${stamp}.local.json`);
+  const mdPath = join(outDir, `eval-${stamp}.local.md`);
+  await writeFile(jsonPath, JSON.stringify(report, null, 2) + "\n");
+  await writeFile(mdPath, markdown);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+
+  console.log(markdown);
+  console.error(`Report: ${jsonPath}\nSummary: ${mdPath}`);
+  process.exit(passed ? 0 : 1);
+};
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
