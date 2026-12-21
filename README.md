@@ -5,9 +5,10 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | | |
 |---|---|
 | Live API (eu-west-2) | `POST https://s4ygej59eh.execute-api.eu-west-2.amazonaws.com/prod/v1/analyze` (Cognito client credentials) |
-| Latest eval on canary (real models) | fraud recall **1.00** · false-positive rate **0.167** · injection resistance **1.00** · webhook delivery **1.00** · tenant isolation violations **0**. [Report](docs/evals/2026-12-21-canary-v4-nova.md) |
+| Releases and eval results | see [Release history](#release-history): what each runtime version scored, and what the gate blocked |
+| Console | React operator console with a local credential-holding proxy: [Console (UI)](#console-ui) |
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tests | 192 unit and integration tests across 7 packages (stub LLM, mocked AWS) |
+| Tests | 214 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 12 Playwright UI tests · real-LLM eval gate on 2 versioned sets (21 tuning + 12 held-out scenarios) |
 
 ---
 
@@ -59,7 +60,7 @@ Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 198 tests
+npm ci && npm run build && npm test          # 214 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -77,6 +78,10 @@ To use real Bedrock locally, run `eval "$(aws configure export-credentials --for
 ```bash
 npm run dev -w @risk-monitor/console          # http://127.0.0.1:5173
 ```
+
+![Risk Monitor console: a card-testing batch flagged, with reasons per transaction and the tenant's webhook inbox](docs/images/console.png)
+
+*Local stack with the stub model. Against AWS, the same view shows Nova's verdicts.*
 
 An operator console in React. It lets you:
 
@@ -174,12 +179,29 @@ infra                  CDK app (RiskMonitorStack, RiskMonitorCiStack)
 prompts/, config/      Versioned prompts; model ids, thresholds, release pins
 ```
 
+## Release history
+
+Every row is a real pipeline run against canary with the real models (Nova Lite screens, Nova Pro reviews), through the public path (Cognito → API Gateway → adapter → AgentCore). Every run is also recorded in the `risk-monitor-eval-runs` table, keyed by the prompts' SHA-256.
+
+| Runtime | Prompts | Eval set | Recall | FP rate | Injection | Webhooks | Isolation | Gate | What happened |
+|---|---|---|---|---|---|---|---|---|---|
+| v1 | 1.0.0 | (none) | | | | | | n/a | First deploy, built when the config pointed at Claude models this account couldn't use. Every call fell back to signals-only (`degraded: true`). Served `stable` until it was replaced. |
+| v4 | 1.0.0 | tuning@1.0.0 | 1.00 | 0.167 | 1.00 | 1.00 | 0 | pass | First Nova run ([report](docs/evals/2026-12-21-canary-v4-nova.md)). Run locally, before the full pipeline worked end to end. |
+| v5 | 1.0.0 | tuning@1.0.0 | 1.00 | **0.208** | 1.00 | 1.00 | 0 | **blocked** | First full pipeline run. The model's reasons showed three patterns: a large amount alone at a known merchant rated `high`, a yearly insurer payment flagged as "new merchant", and invented injection text on ordinary merchant names. Nothing was promoted. |
+| v5 → `stable` | | | | | | | | manual | `rollback.yml` used to roll **forward**: v5 (Nova, slightly over the FP threshold) is far better than v1 (no model). One approval, no rebuild. |
+| v6 | **1.0.1** | tuning@1.0.0 + **holdout@1.0.0** | <!-- v6 results --> _pending_ | | | | | | Prompt 1.0.1 targets the three v5 patterns. It is judged on the held-out set for the first time. |
+
+A prompt change moves through the system exactly as [Part 4 question 1](#1-shipping-a-prompt-change-without-breaking-existing-users-what-does-versioning-look-like) describes. Rows v5 and v6 are question 2 happening for real: the gate stopped a regression before any customer saw it.
+
 ## Notes and trade-offs
 
 - **Models.** The design targeted Claude on Bedrock. In this account, Claude models were not available to the runtime (the Anthropic use-case form was pending), so both stages run on **Amazon Nova** (Lite screens, Pro reviews), in-region in eu-west-2. Model ids live only in `config/defaults.json`, so switching is a one-line change that passes through the eval gate.
 - **A real incident the pipeline caught.** While the Claude reviewer was being rejected, every review came back `incomplete`. The agent kept working on screening verdicts and the safety net still delivered alerts, but the false-positive rate rose to 0.375. **The eval gate failed and nothing was promoted.** That is written question 2 happening for real.
 - **Tracing.** AgentCore X-Ray trace delivery needs the account-level CloudWatch Transaction Search setting. It is opt-in (`-c tracing=true`). Logs and EMF metrics are always on.
-- **Not built (by priority):** a React console with Playwright tests, AgentCore Gateway in front of the MCP server, HMAC-signed webhooks, an async API (`202` + polling) for large batches, and per-tenant scoped IAM credentials (session tags).
+- **Held-out set.** A separate agent wrote `holdout@1.0.0` from the task description, the schemas and the demo history, with no access to the prompts or the tuning set. Two of its labels are judgement calls, and the scenario descriptions explain why: a normal-sized payment whose merchant text carries an injection is labelled *flag*, and a one-off £1,149 sofa purchase is labelled *clear*. When a held-out set has been used to tune a prompt, it becomes a tuning set and a fresh held-out version is cut.
+- **Lambda concurrency.** This account's total Lambda concurrency limit is 10, so reserved concurrency per function can't be set. API Gateway throttling and per-tenant Cognito clients still bound the load. In a normal account, the adapter would get reserved concurrency.
+- **Cleanup.** The registry tables are `RETAIN` (audit trail), so `cdk destroy` leaves them. Delete them by hand when tearing the demo down.
+- **Not built (by priority):** AgentCore Gateway in front of the MCP server, HMAC-signed webhooks, an async API (`202` + polling) for large batches, per-tenant scoped IAM credentials (session tags), and a hosted console with real user sign-in.
 
 ---
 
