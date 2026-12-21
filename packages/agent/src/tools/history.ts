@@ -136,8 +136,8 @@ export class McpHistoryClient implements HistoryClient {
 
 /**
  * Tool result payload: `structuredContent` (MCP server with outputSchema) or the JSON in the first text block
- * (how AgentCore Gateway returns a Lambda target's JSON result). [VERIFY] whether the gateway also sets
- * structuredContent for Lambda targets; both shapes are accepted.
+ * (how AgentCore Gateway returns a Lambda target's JSON result). It is not documented whether the gateway
+ * also sets structuredContent for Lambda targets, so both shapes are accepted.
  */
 export const toolResultData = (res: { structuredContent?: unknown; content?: unknown }): unknown => {
   if (res.structuredContent && typeof res.structuredContent === "object") return res.structuredContent;

@@ -51,13 +51,14 @@ services:
     command: ["node", "packages/mock-webhook/dist/local-server.js"]
     ports: ["9000:9000"]
 
-  # Builds the agent image once (also used by mcp-history).
+  # Builds the agent image once (also used by mcp-history). arm64 matches AgentCore; on x86 without
+  # QEMU/binfmt, run with AGENT_PLATFORM=linux/amd64 (the image is platform-neutral Node).
   agent-image:
     image: risk-monitor-agent:local
     build:
       context: .
       dockerfile: packages/agent/Dockerfile
-      platforms: ["linux/arm64"]
+      platforms: ["${AGENT_PLATFORM:-linux/arm64}"]
     command: ["true"]
     restart: "no"
 

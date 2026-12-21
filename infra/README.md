@@ -4,8 +4,8 @@ Two stacks, both environment-agnostic. They deploy to the account and region of 
 
 | Stack | What it creates |
 |---|---|
-| `RiskMonitorCiStack` | GitHub OIDC provider + `risk-monitor-github-deploy` role. It's trusted only for `grobakidze/risk-monitor-agent` on `main` and in the `production` environment, and can only assume the CDK bootstrap roles |
-| `RiskMonitorStack` | AgentCore Runtime (IAM inbound auth) + endpoints `stable` / `canary`, execution role. With `fullStack=true` (default) it also creates DynamoDB, the Guardrail, Cognito, API Gateway + adapter, the Function URL fallback, EventBridge webhooks, the mock receiver and alarms |
+| `RiskMonitorCiStack` | GitHub OIDC provider + `risk-monitor-github-deploy` role, plus the three prompt/eval registry tables. It's trusted only for `grobakidze/risk-monitor-agent` on `main` and in the `production` environment, and can only assume the CDK bootstrap roles |
+| `RiskMonitorStack` | AgentCore Runtime (IAM inbound auth) + endpoints `stable` / `canary`, execution role. With `fullStack=true` (default) it also creates DynamoDB, the Guardrail, Cognito, API Gateway + adapter, the Function URL fallback, EventBridge webhooks, the mock receiver, alarms, the AgentCore Gateway for customer history and the hosted console (S3 + CloudFront) |
 
 ## Context flags
 
@@ -16,7 +16,9 @@ Two stacks, both environment-agnostic. They deploy to the account and region of 
 | `-c stubHandlers=true\|false` | `false` | `true` = inline Lambda stubs instead of bundling `packages/api` / `packages/mock-webhook` |
 | `-c canaryVersion=latest\|N` | `config/release.json` | Override the canary pin. `latest` = the runtime version this deploy creates |
 | `-c stableVersion=N` | `config/release.json` | Override the stable pin |
-| `-c screenModelId=… -c reviewModelId=…` | `us.anthropic.claude-sonnet-5-5`, `us.anthropic.claude-opus-5-5` | Bedrock inference profile ids (also scope IAM) **[VERIFY ids in your region]** |
+| `-c screenModelId=… -c reviewModelId=…` | from `config/defaults.json` (`amazon.nova-lite-v1:0`, `amazon.nova-pro-v1:0`) | Bedrock model or inference-profile ids; they also scope the runtime's IAM |
+| `-c historyMode=gateway\|embedded` | `gateway` | Customer history through AgentCore Gateway, or in-process (fallback) |
+| `-c tracing=true` | `false` | AgentCore X-Ray traces; needs CloudWatch Transaction Search in the account |
 | `-c apiTimeoutMs=29000` | `29000` | API Gateway integration timeout. Values above 29000 need the approved quota |
 | `-c alarmEmail=you@example.com` | none | SNS email subscription for the alarms |
 | `-c existingOidcProviderArn=…` | none | Reuse the account's GitHub OIDC provider (only one is allowed per account) |
@@ -26,17 +28,17 @@ Two stacks, both environment-agnostic. They deploy to the account and region of 
 
 - Node 22 and Docker (buildx). The image is **linux/arm64**: native on Apple Silicon and `ubuntu-24.04-arm`; on x86 you need QEMU/binfmt.
 - AWS CLI v2, **recent enough to have `aws bedrock-agentcore`** (2.27.x doesn't). Check with `aws bedrock-agentcore help`. Upgrade with `brew upgrade awscli`.
-- A region with AgentCore Runtime and the Claude Sonnet 5.5 / Opus 5.5 inference profiles, e.g. `us-east-1` or `us-west-2` **[VERIFY]**.
-- Bedrock model access for Anthropic models: Bedrock console → Model access (submit the Anthropic use-case form once per account). The walking skeleton doesn't call Bedrock, so it deploys without model access.
+- A region with AgentCore Runtime and the configured models. This deployment uses `eu-west-2` with Amazon Nova Lite and Nova Pro, called in-region.
+- Bedrock model access for those models. Claude models additionally need the Anthropic use-case form, once per account. The walking skeleton doesn't call Bedrock, so it deploys without model access.
 
 ```bash
 npm install                                  # repo root
-export AWS_PROFILE=<profile> AWS_REGION=us-east-1
+export AWS_PROFILE=<profile> AWS_REGION=eu-west-2
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 cd infra
 ```
 
-## 1. Walking skeleton (tonight)
+## 1. Walking skeleton (optional first deploy)
 
 ```bash
 npx cdk bootstrap aws://$ACCOUNT/$AWS_REGION        # once per account/region
@@ -60,7 +62,7 @@ aws bedrock-agentcore invoke-agent-runtime \
   /dev/stdout
 ```
 
-**[VERIFY]** the exact flags with `aws bedrock-agentcore invoke-agent-runtime help`. `--payload` is a blob, which is why `--cli-binary-format raw-in-base64-out` is there, and the trailing positional argument is the output file. Repeat with `--qualifier canary`. Expect `"prompt_version":{"screen":"skeleton",...}`.
+`--payload` is a blob, which is why `--cli-binary-format raw-in-base64-out` is there, and the trailing positional argument is the output file. Repeat with `--qualifier canary`. Expect `"prompt_version":{"screen":"skeleton",...}`.
 
 ## 2. CI role (once)
 
@@ -83,14 +85,12 @@ gh secret set AWS_DEPLOY_ROLE_ARN --body "$(aws cloudformation describe-stacks -
 
 ## 3. Full stack
 
-After `packages/api` and `packages/mock-webhook` are merged:
-
 ```bash
-npm run build                                          # repo root: contracts dist is needed for Lambda bundling
+npm run build                                          # repo root: Lambda bundling and the console need dist/
 npx cdk deploy RiskMonitorStack -c agentImage=agent -c canaryVersion=latest
 ```
 
-Before those packages exist, deploy the infrastructure anyway with `-c stubHandlers=true` (the Lambdas return 501).
+This is what the pipeline runs on every push to `main`. `-c stubHandlers=true` replaces the Lambdas with 501 stubs, for synthesising infrastructure without building the packages.
 
 Call the API as a tenant machine client:
 
@@ -121,12 +121,12 @@ Scheme: **`stable` = pinned number in `config/release.json`**, and **`canary` = 
 |---|---|
 | Merge to `main` (code or prompt change) | New image → runtime v(N+1) → canary = N+1, stable stays N |
 | Promote (after eval gate + approval) | `release.json` stable = N+1, commit, deploy → only the stable endpoint changes |
-| Rollback (`rollback.yml`, version = K) | stable = K, commit, deploy → seconds, nothing rebuilt |
+| Rollback (`rollback.yml`, version = K) | stable = K, commit, deploy → about 4 minutes, nothing rebuilt |
 | Single tenant | change its `channel` in `config/tenants.local.json` (re-seeded on deploy) |
 
 `config/release.json`, `infra/**`, docs and the non-agent workspaces are excluded from the agent image build context. A promote or rollback commit therefore keeps the same image asset hash, and an infra-only change doesn't create a runtime version either. Prompt or config changes do. (This was checked by synthesising before and after each kind of edit.)
 
-Caveats **[VERIFY on the skeleton]**: an endpoint can be moved back to an older version; how many old versions AgentCore keeps; and the stack outputs `RuntimeLatestVersion` / `CanaryVersion` report the new number right after the update.
+Confirmed in this deployment: an endpoint can be moved back to an older version (stable was rolled back to v5 while canary served v6), and `RuntimeLatestVersion` / `CanaryVersion` report the new number right after the update. Not established: how many old versions AgentCore keeps.
 
 ## Limits and notes
 

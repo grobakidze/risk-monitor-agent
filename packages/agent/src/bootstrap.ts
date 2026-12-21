@@ -31,7 +31,7 @@ export const createPublisher = (s: RuntimeSettings): EventPublisher => {
 
 /**
  * MCP endpoint of a gateway: the gateway's MCP path is `/mcp`. Appended when the configured URL has no path,
- * since it is not documented whether the CloudFormation `GatewayUrl` attribute includes it. [VERIFY]
+ * since it is not documented whether the CloudFormation `GatewayUrl` attribute includes it.
  */
 export const gatewayMcpUrl = (raw: string): string => {
   const u = new URL(raw);

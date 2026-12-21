@@ -203,7 +203,7 @@ export class RiskMonitorStack extends Stack {
       contentPolicyConfig: { filtersConfig: contentFilters },
     });
     // A version snapshots the DRAFT. The description carries a config hash, so a filter change produces a
-    // new version resource. [VERIFY] Description is a replacement property of AWS::Bedrock::GuardrailVersion.
+    // new version resource. Description is a replacement property of AWS::Bedrock::GuardrailVersion.
     const guardrailHash = createHash("sha256").update(JSON.stringify(contentFilters)).digest("hex").slice(0, 12);
     const guardrailVersion = new bedrock.CfnGuardrailVersion(this, "RiskGuardrailVersion", {
       guardrailIdentifier: guardrail.attrGuardrailId,
@@ -320,8 +320,8 @@ export class RiskMonitorStack extends Stack {
     });
 
     for (const fn of [adapter, fallback]) {
-      // Invoke the runtime only through its two named endpoints. [VERIFY] whether IAM evaluates the
-      // runtime ARN, the endpoint ARN or both when a qualifier is passed; both are listed.
+      // Invoke the runtime only through its two named endpoints. AWS does not document whether IAM evaluates
+      // the runtime ARN, the endpoint ARN or both when a qualifier is passed, so both are listed.
       fn.addToRolePolicy(
         new iam.PolicyStatement({
           sid: "InvokeAgentRuntimeEndpoints",
@@ -485,7 +485,7 @@ export class RiskMonitorStack extends Stack {
 
     for (const metricName of ALARMED_METRICS) {
       // Metrics Insights query: aggregates across all TenantId/PromptVersion combinations without
-      // knowing them up front. [VERIFY] Metrics Insights alarms are available in the deploy region.
+      // knowing them up front. Deployed and working in eu-west-2.
       new cloudwatch.CfnAlarm(this, `${metricName}Alarm`, {
         alarmName: `risk-monitor-${metricName}`,
         alarmDescription: `${metricName} > 0 across tenants/prompt versions (EMF, namespace ${METRICS_NAMESPACE})`,

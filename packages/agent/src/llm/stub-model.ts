@@ -7,7 +7,7 @@
  */
 import { Model, type BaseModelConfig, type Message, type ModelStreamEvent, type StreamOptions } from "@strands-agents/sdk";
 
-export const STRUCTURED_OUTPUT_TOOL = "strands_structured_output"; // [VERIFY] SDK constant, not exported publicly
+export const STRUCTURED_OUTPUT_TOOL = "strands_structured_output"; // the SDK's tool name; not exported publicly, so a test pins it
 
 export interface ScriptedCall {
   name: string;

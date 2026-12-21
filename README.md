@@ -10,6 +10,18 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Tests | 285 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 20 Playwright UI tests (local and hosted modes) · real-LLM eval gate on 3 versioned sets (21 tuning + 12 former held-out + 14 held-out scenarios) |
 
+### Reviewer quick path
+
+| The brief asks for | Where to look |
+|---|---|
+| An agent that reasons over transactions, calls a webhook on risk and returns a summary | [How it works](#how-it-works), [`packages/agent/src/pipeline.ts`](packages/agent/src/pipeline.ts), [`prompts/`](prompts/), webhook tool [`notify/notifier.ts`](packages/agent/src/notify/notifier.ts) |
+| Bedrock + AgentCore, Strands | [`infra/lib/agent-runtime.ts`](infra/lib/agent-runtime.ts) (runtime, `stable`/`canary` endpoints), [`infra/lib/history-gateway.ts`](infra/lib/history-gateway.ts) (AgentCore Gateway), [`stages/run-stage.ts`](packages/agent/src/stages/run-stage.ts) (Strands agent) |
+| Containerised, behind an API | [`packages/agent/Dockerfile`](packages/agent/Dockerfile), [`docker-compose.yml`](docker-compose.yml), [Deploy to AWS](#deploy-to-aws), the live API above |
+| CI/CD that tests, builds and deploys | [`.github/workflows/`](.github/workflows/), [CI/CD](#cicd-from-a-push-to-a-running-deployment) |
+| How a prompt or config change reaches the running deployment | [A prompt or config change takes this path](#cicd-from-a-push-to-a-running-deployment), then real runs in [Release history](#release-history) |
+| Part 4 written answers | [Part 4](#part-4-written-answers) |
+| Try it in 2 minutes, no AWS | [Run it locally](#run-it-locally-no-aws-needed) |
+
 ---
 
 ## How it works
@@ -77,6 +89,8 @@ npm run eval -- --api http://localhost:3000 --token acme-bank=dev-token-acme \
 ```
 
 To use real Bedrock locally, run `eval "$(aws configure export-credentials --format env)"; LLM_PROVIDER=bedrock docker compose up -d`.
+
+The agent image builds for `linux/arm64`, the AgentCore architecture: native on Apple Silicon. On x86 Linux without QEMU/binfmt, prefix the compose command with `AGENT_PLATFORM=linux/amd64`.
 
 ## Console (UI)
 

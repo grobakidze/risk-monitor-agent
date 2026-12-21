@@ -79,7 +79,7 @@ export const emitMetrics = (
 
 /**
  * Enables Strands OpenTelemetry tracing only when OTEL env vars are present.
- * Dynamic import keeps the OTel deps optional. [VERIFY] on AgentCore with ADOT.
+ * Dynamic import keeps the OTel deps optional. On AgentCore, trace delivery also needs CloudWatch Transaction Search (opt-in: -c tracing=true).
  */
 export const maybeEnableTracing = async (env: Record<string, string | undefined> = process.env) => {
   if (!env.OTEL_EXPORTER_OTLP_ENDPOINT && !env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) return false;

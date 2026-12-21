@@ -36,7 +36,7 @@ export interface AgentRuntimeProps {
  * Files excluded from the agent image build context (repo root).
  * IMPORTANT: config/release.json must stay out of the image. Otherwise a promote/rollback commit
  * would change the asset hash, rebuild the image and create a new runtime version.
- * [VERIFY] agree with Agent B's Dockerfile and a root .dockerignore (CDK also honours .dockerignore).
+ * AGENT_IMAGE_EXCLUDES below keeps it out of the image asset; an infra test checks this.
  */
 export const AGENT_IMAGE_EXCLUDES = [
   ".git",
@@ -136,7 +136,7 @@ export class AgentRuntime extends Construct {
         // A cross-region profile routes to the FM in any of its member regions; a global one to "any region".
         viaProfileFmArns.push(`arn:${p}:bedrock:*::foundation-model/${m.foundationModelId}`);
         if (m.isGlobal) {
-          // [VERIFY] AWS docs show global profiles also needing the region-less FM ARN.
+          // AWS docs show global profiles also needing the region-less FM ARN.
           viaProfileFmArns.push(`arn:${p}:bedrock:::foundation-model/${m.foundationModelId}`);
         }
       } else {

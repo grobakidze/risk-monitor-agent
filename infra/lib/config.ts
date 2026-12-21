@@ -146,7 +146,7 @@ export function loadConfig(node: Node): InfraConfig {
 /* Bedrock model id -> IAM resources                                   */
 /* ------------------------------------------------------------------ */
 
-/** Geo prefixes used by cross-region / global inference profiles. [VERIFY] list is complete for your region. */
+/** Geo prefixes used by cross-region / global inference profiles. Extend the list if AWS adds a geo prefix. */
 const PROFILE_PREFIXES = ["global", "us", "us-gov", "eu", "apac", "jp", "au", "ca"];
 
 export interface ModelIdParts {

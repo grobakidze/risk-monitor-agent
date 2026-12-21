@@ -76,7 +76,7 @@ type AgentCoreSender = Pick<BedrockAgentCoreClient, "send">;
 
 /**
  * Joins a body that may be Server-Sent Events into a single payload.
- * [VERIFY] Our agent returns plain JSON (content-type application/json); the SSE branch is only a
+ * Our agent returns plain JSON (content-type application/json); the SSE branch is only a
  * defensive fallback in case the runtime wraps or streams the response.
  */
 export const decodeAgentCoreBody = (text: string, contentType: string | undefined): string => {
@@ -100,7 +100,7 @@ export class AgentCoreInvoker implements AgentInvoker {
       agentRuntimeArn: this.agentRuntimeArn,
       // Endpoint name. Endpoints `stable` / `canary` are created by infra and pinned via config/release.json.
       qualifier: invocation.tenant.channel,
-      // >= 33 chars (sessionId pads). [VERIFY] exact AgentCore length constraint.
+      // AgentCore requires >= 33 chars; sessionId pads.
       runtimeSessionId: sessionId(invocation.tenant.tenant_id, invocation.run_id),
       contentType: "application/json",
       accept: "application/json",
@@ -119,7 +119,7 @@ export class AgentCoreInvoker implements AgentInvoker {
       // SdkStreamMixin: reads the stream fully (also frees the socket).
       const raw = await out.response.transformToString();
       const text = decodeAgentCoreBody(raw, out.contentType);
-      // [VERIFY] whether a non-2xx from the container surfaces as statusCode or as a thrown exception.
+      // Not documented whether a container non-2xx surfaces as statusCode or a thrown exception; both are handled.
       if (out.statusCode !== undefined && out.statusCode >= 400) {
         throw errorFromAgentBody(out.statusCode, text);
       }
