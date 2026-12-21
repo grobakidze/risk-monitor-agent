@@ -82,7 +82,7 @@ AWS_REGION=eu-west-2 npx cdk deploy RiskMonitorCiStack                       # G
 HISTORY_TABLE=<HistoryTable> AWS_REGION=eu-west-2 npm run seed -w @risk-monitor/mcp-history   # demo history
 ```
 
-Then set the repo variables `AWS_REGION` and `AWS_DEPLOY_ROLE_ARN`, and create a `production` environment with a required reviewer. More detail is in [infra/README.md](infra/README.md).
+Then set the repo variable `AWS_REGION` and the repo secret `AWS_DEPLOY_ROLE_ARN`, and create a `production` environment with a required reviewer. More detail is in [infra/README.md](infra/README.md).
 
 **The stack contains:**
 - AgentCore Runtime (ARM64 image, IAM inbound auth) with `stable` and `canary` endpoints
@@ -91,7 +91,7 @@ Then set the repo variables `AWS_REGION` and `AWS_DEPLOY_ROLE_ARN`, and create a
 - DynamoDB: tenants, results, history and received tables
 - A Bedrock Guardrail (prompt-attack filter)
 - An EventBridge bus with a rule, Connection (secret in Secrets Manager) and API Destination per tenant, plus an SQS DLQ
-- A mock webhook receiver
+- A mock webhook receiver. On AWS each tenant's route requires that tenant's `x-api-key` (the same Secrets Manager key its EventBridge Connection sends), for deliveries and for reads.
 - CloudWatch alarms on `EventPublishFailed`, `ScreenerMiss`, `Degraded` and DLQ depth
 
 ---

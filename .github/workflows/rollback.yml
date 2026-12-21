@@ -32,10 +32,10 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version-file: .nvmrc, cache: npm }
       - name: Set stable in config/release.json and commit
         run: |
@@ -48,14 +48,15 @@ jobs:
             git commit -am "release: roll back stable to runtime v$VERSION"
             git push origin HEAD:main
           fi
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - run: npm ci
       - run: npm run build
       - name: cdk deploy (stable endpoint only)
         run: |
           # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
-          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS 2>&1 \
+            | sed -E 's#https://[a-z0-9]+\.lambda-url\.[^ ]*#<lambda-url hidden>#g'
       - run: echo "### Rolled back stable to runtime v$VERSION" >> "$GITHUB_STEP_SUMMARY"

@@ -36,8 +36,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run build
@@ -54,27 +54,27 @@ jobs:
       id-token: write # OIDC -> AWS
     outputs:
       api_url: ${{ steps.out.outputs.api_url }}
-      function_url: ${{ steps.out.outputs.function_url }}
       token_url: ${{ steps.out.outputs.token_url }}
-      receiver_url: ${{ steps.out.outputs.receiver_url }}
       user_pool_id: ${{ steps.out.outputs.user_pool_id }}
       tenant_clients: ${{ steps.out.outputs.tenant_clients }}
       canary_version: ${{ steps.out.outputs.canary_version }}
       stable_version: ${{ steps.out.outputs.stable_version }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version-file: .nvmrc, cache: npm }
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - run: npm ci
       - run: npm run build
       - name: cdk deploy (new runtime version -> canary)
         run: |
           # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
-          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS --outputs-file cdk-outputs.json
+          # The repo is public, so are these logs: keep Lambda Function URLs (mock receiver, fallback) out of them.
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS --outputs-file cdk-outputs.json 2>&1 \
+            | sed -E 's#https://[a-z0-9]+\.lambda-url\.[^ ]*#<lambda-url hidden>#g'
       - name: Read stack outputs
         id: out
         run: |
@@ -82,9 +82,7 @@ jobs:
           j() { jq -r --arg s "$STACK" --arg k "$1" '.[$s][$k]' "$o"; }
           {
             echo "api_url=$(j ApiUrl)"
-            echo "function_url=$(j FunctionUrl)"
             echo "token_url=$(j TokenEndpoint)"
-            echo "receiver_url=$(j MockReceiverUrl)"
             echo "user_pool_id=$(j UserPoolId)"
             echo "tenant_clients=$(j TenantClients | jq -c .)"
             echo "canary_version=$(j CanaryVersion)"
@@ -101,18 +99,16 @@ jobs:
       id-token: write
     env:
       EVAL_API_URL: ${{ needs.deploy-canary.outputs.api_url }}
-      EVAL_FUNCTION_URL: ${{ needs.deploy-canary.outputs.function_url }}
       EVAL_TOKEN_URL: ${{ needs.deploy-canary.outputs.token_url }}
-      EVAL_RECEIVER_URL: ${{ needs.deploy-canary.outputs.receiver_url }}
       USER_POOL_ID: ${{ needs.deploy-canary.outputs.user_pool_id }}
       TENANT_CLIENTS: ${{ needs.deploy-canary.outputs.tenant_clients }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version-file: .nvmrc, cache: npm }
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Fetch tenant client secrets (never stored in outputs or logs)
         run: |
@@ -128,6 +124,23 @@ jobs:
           umask 077
           echo "$creds" > "$RUNNER_TEMP/eval-clients.json"
           echo "EVAL_CLIENTS_FILE=$RUNNER_TEMP/eval-clients.json" >> "$GITHUB_ENV"
+      - name: Fetch mock receiver URL and per-tenant webhook keys (masked)
+        run: |
+          # Read here, not passed as a job output, so the URL is masked before anything can print it.
+          url=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='MockReceiverUrl'].OutputValue" --output text)
+          echo "::add-mask::$url"
+          echo "EVAL_RECEIVER_URL=$url" >> "$GITHUB_ENV"
+          keys=()
+          for tenant in $(jq -r 'keys[]' <<<"$TENANT_CLIENTS"); do
+            key=$(aws secretsmanager get-secret-value --secret-id "risk-monitor/webhook-key/$tenant" \
+              --query SecretString --output text)
+            echo "::add-mask::$key"
+            keys+=("$tenant=$key")
+          done
+          umask 077
+          printf '%s\n' "${keys[@]}" > "$RUNNER_TEMP/receiver-keys.txt"
+          echo "EVAL_RECEIVER_KEYS_FILE=$RUNNER_TEMP/receiver-keys.txt" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - name: Real-LLM eval gate against canary
@@ -137,6 +150,7 @@ jobs:
           clients=()
           while IFS= read -r c; do clients+=(--client "$c"); done < <(
             jq -r '.[] | "\(.tenant_id)=\(.client_id):\(.client_secret)"' "$EVAL_CLIENTS_FILE")
+          while IFS= read -r k; do clients+=(--receiver-key "$k"); done < "$EVAL_RECEIVER_KEYS_FILE"
           npm run eval -- --channel canary \
             --api "$EVAL_API_URL" \
             --token-url "$EVAL_TOKEN_URL" \
@@ -145,7 +159,7 @@ jobs:
             --out reports
       - name: Upload eval report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: eval-report-canary
           path: packages/evals/reports/
@@ -164,11 +178,11 @@ jobs:
       VERSION: ${{ needs.deploy-canary.outputs.canary_version }}
     steps:
       # Deploy exactly the commit that passed the eval gate.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version-file: .nvmrc, cache: npm }
       - name: Set stable in config/release.json and commit to main
         run: |
@@ -184,14 +198,15 @@ jobs:
           # GITHUB_TOKEN pushes don't trigger workflows, so this doesn't loop.
           git push origin promote:main
           git checkout --detach "$GITHUB_SHA"
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - run: npm ci
       - run: npm run build
       - name: cdk deploy (stable endpoint -> canary version; image already in ECR, no new runtime version)
         run: |
           # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
-          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS -c stableVersion="$VERSION"
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS -c stableVersion="$VERSION" 2>&1 \
+            | sed -E 's#https://[a-z0-9]+\.lambda-url\.[^ ]*#<lambda-url hidden>#g'
       - run: echo "### Promoted runtime v$VERSION to stable" >> "$GITHUB_STEP_SUMMARY"

@@ -74,7 +74,7 @@ Then, in GitHub (run these yourself):
 
 ```bash
 gh variable set AWS_REGION --body "$AWS_REGION"
-gh variable set AWS_DEPLOY_ROLE_ARN --body "$(aws cloudformation describe-stacks --stack-name RiskMonitorCiStack \
+gh secret set AWS_DEPLOY_ROLE_ARN --body "$(aws cloudformation describe-stacks --stack-name RiskMonitorCiStack \
   --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text)"
 ```
 
