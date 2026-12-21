@@ -70,9 +70,14 @@ jobs:
       - run: npm run build
       - name: cdk deploy (new runtime version -> canary)
         run: |
-          # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
           # The repo is public, so are these logs: keep Lambda Function URLs (mock receiver, fallback) out of them.
-          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS --outputs-file cdk-outputs.json 2>&1 \
+          # Stable comes from main *now*, not from the commit that triggered this run: a rollback or promotion
+          # that landed after this push must never be undone by it (runs are serialised by the concurrency group).
+          git fetch --quiet --depth=1 origin main
+          stable=$(git show origin/main:config/release.json | jq -er .stable)
+          echo "stable pin from origin/main: v$stable"
+          # shellcheck disable=SC2086 # CDK_FLAGS is split on purpose
+          npm run cdk -w @risk-monitor/infra -- deploy "$STACK" $CDK_FLAGS -c stableVersion="$stable" --outputs-file cdk-outputs.json 2>&1 \
             | sed -E 's#https://[a-z0-9]+\.lambda-url\.[^ ]*#<lambda-url hidden>#g'
       - name: Read stack outputs
         id: out
