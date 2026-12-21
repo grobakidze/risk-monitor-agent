@@ -3,13 +3,18 @@ import { fileURLToPath } from "node:url";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { TenantProfileSchema, type TenantProfile } from "@risk-monitor/contracts";
 
-/** Resolves the authenticated client id to a tenant profile. The request body is never consulted. */
+/**
+ * Resolves the authenticated caller to a tenant profile. The request body is never consulted:
+ * machine clients by their verified client id, console users by the tenant group in their verified token.
+ */
 export interface TenantStore {
   findByClientId(clientId: string): Promise<TenantProfile | undefined>;
+  findByTenantId(tenantId: string): Promise<TenantProfile | undefined>;
 }
 
 const findIn = (profiles: TenantProfile[], clientId: string) =>
   profiles.find((p) => p.client_ids.includes(clientId));
+const findById = (profiles: TenantProfile[], tenantId: string) => profiles.find((p) => p.tenant_id === tenantId);
 
 /** Default local file: <repo>/config/tenants.local.json (works from src/ and dist/). */
 export const DEFAULT_TENANTS_FILE = fileURLToPath(
@@ -21,17 +26,25 @@ export class StaticTenantStore implements TenantStore {
   async findByClientId(clientId: string) {
     return findIn(this.profiles, clientId);
   }
+  async findByTenantId(tenantId: string) {
+    return findById(this.profiles, tenantId);
+  }
 }
 
 /** Local mode: JSON array of TenantProfile, loaded once. */
 export class FileTenantStore implements TenantStore {
   private loaded?: Promise<TenantProfile[]>;
   constructor(private readonly path: string = DEFAULT_TENANTS_FILE) {}
-  async findByClientId(clientId: string) {
-    this.loaded ??= readFile(this.path, "utf8").then((raw) =>
+  private load() {
+    return (this.loaded ??= readFile(this.path, "utf8").then((raw) =>
       TenantProfileSchema.array().parse(JSON.parse(raw)),
-    );
-    return findIn(await this.loaded, clientId);
+    ));
+  }
+  async findByClientId(clientId: string) {
+    return findIn(await this.load(), clientId);
+  }
+  async findByTenantId(tenantId: string) {
+    return findById(await this.load(), tenantId);
   }
 }
 
@@ -70,11 +83,19 @@ export class DynamoTenantStore implements TenantStore {
     return profiles;
   }
 
-  async findByClientId(clientId: string) {
+  private async profiles(): Promise<TenantProfile[]> {
     const now = this.clock();
     if (!this.cache || now - this.cache.at >= this.ttlMs) {
       this.cache = { at: now, profiles: await this.load() };
     }
-    return findIn(this.cache.profiles, clientId);
+    return this.cache.profiles;
+  }
+
+  async findByClientId(clientId: string) {
+    return findIn(await this.profiles(), clientId);
+  }
+
+  async findByTenantId(tenantId: string) {
+    return findById(await this.profiles(), tenantId);
   }
 }

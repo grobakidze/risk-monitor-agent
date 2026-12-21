@@ -31,7 +31,10 @@ const setup = (impl?: (inv: AgentInvocation) => Promise<unknown>, logger: Logger
       requestId: "req-1",
       now: NOW,
     });
-  return { call, calls, invoker };
+  /** A console user: shared console client id, tenant from the verified group claim. */
+  const callAsUser = (body: unknown, userTenantId: string, clientId = "console-client") =>
+    handle({ clientId, userTenantId, rawBody: JSON.stringify(body), requestId: "req-1", now: NOW });
+  return { call, callAsUser, calls, invoker };
 };
 
 const errorOf = (r: { body: string }) => ErrorBodySchema.parse(JSON.parse(r.body)).error;
@@ -69,6 +72,34 @@ describe("handleAnalyze", () => {
     const { call, calls } = setup();
     await call({ transactions: [txn()] }, "client-globex");
     expect(calls[0]!.tenant).toMatchObject({ tenant_id: "globex-pay", channel: "canary" });
+  });
+
+  it("console user: tenant from the group-derived tenant id, not from the (shared) client id", async () => {
+    const { callAsUser, calls } = setup();
+    const r = await callAsUser({ transactions: [txn()] }, "globex-pay");
+    expect(r.statusCode).toBe(200);
+    expect(JSON.parse(r.body).tenant_id).toBe("globex-pay");
+    expect(calls[0]!.tenant).toMatchObject({ tenant_id: "globex-pay", channel: "canary" });
+  });
+
+  it("console user: a body-supplied tenant never wins over the token's tenant", async () => {
+    const { callAsUser, calls } = setup();
+    await callAsUser({ tenant_id: "acme-bank", transactions: [txn("t-1", { tenant_id: "acme-bank" })] }, "globex-pay");
+    expect(calls[0]!.tenant.tenant_id).toBe("globex-pay");
+  });
+
+  it("console user: the client id is ignored for mapping even if it is a machine client's id", async () => {
+    const { callAsUser, calls } = setup();
+    await callAsUser({ transactions: [txn()] }, "globex-pay", "client-acme");
+    expect(calls[0]!.tenant.tenant_id).toBe("globex-pay");
+  });
+
+  it("console user: 403 when the group names no known tenant", async () => {
+    const { callAsUser, invoker } = setup();
+    const r = await callAsUser({ transactions: [txn()] }, "initech");
+    expect(r.statusCode).toBe(403);
+    expect(errorOf(r)).toMatchObject({ code: "forbidden", message: "user's tenant group does not match a tenant" });
+    expect(invoker.invoke).not.toHaveBeenCalled();
   });
 
   it("413 payload_too_large over 256 KB", async () => {
