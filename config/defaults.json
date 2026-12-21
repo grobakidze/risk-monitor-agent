@@ -1,17 +1,37 @@
 {
-  "prompts": { "screen": "1.0.0", "review": "1.0.0" },
-  "models": {
-    "screen": { "model_id": "eu.anthropic.claude-sonnet-5-5", "effort": "medium" },
-    "review": { "model_id": "eu.anthropic.claude-opus-5", "effort": "medium" }
+  "prompts": {
+    "screen": "1.0.0",
+    "review": "1.0.0"
   },
-  "review": { "enabled": true, "audit_clears_per_run": 1 },
-  "limits": { "max_batch": 25, "request_budget_ms": 25000, "finalize_reserve_ms": 2500 },
+  "models": {
+    "screen": {
+      "model_id": "amazon.nova-pro-v1:0"
+    },
+    "review": {
+      "model_id": "eu.anthropic.claude-sonnet-4-6"
+    }
+  },
+  "review": {
+    "enabled": true,
+    "audit_clears_per_run": 1
+  },
+  "limits": {
+    "max_batch": 25,
+    "request_budget_ms": 25000,
+    "finalize_reserve_ms": 2500
+  },
   "signals": {
     "amount_outlier_multiple": 5,
     "velocity_window_minutes": 10,
     "velocity_count": 4,
     "duplicate_window_minutes": 5,
-    "unusual_hours_utc": [0, 1, 2, 3, 4],
+    "unusual_hours_utc": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
     "round_amount_min": 1000
   }
 }
