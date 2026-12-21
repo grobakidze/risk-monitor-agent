@@ -1,5 +1,5 @@
 {
-  "stable": "1",
+  "stable": "5",
   "canary": "latest",
   "notes": "stable = pinned AgentCore runtime version (promote/rollback by editing this). canary = 'latest' tracks the newest version created by each deploy."
 }
