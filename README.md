@@ -8,7 +8,7 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | Releases and eval results | see [Release history](#release-history): what each runtime version scored, and what the gate blocked |
 | Console | React operator console with a local credential-holding proxy: [Console (UI)](#console-ui) |
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tests | 289 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 23 Playwright UI tests (local and hosted modes, proxy guard) · real-LLM eval gate on 3 versioned sets (21 tuning + 12 former held-out + 14 held-out scenarios) |
+| Tests | 290 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 23 Playwright UI tests (local and hosted modes, proxy guard) · real-LLM eval gate on 3 versioned sets (21 tuning + 12 former held-out + 14 held-out scenarios) |
 
 ### Reviewer quick path
 
@@ -77,7 +77,7 @@ Abridged response from stable v7 (prompts 1.0.2): `t1` → `high`, `decided_by: 
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 289 tests
+npm ci && npm run build && npm test          # 290 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -220,7 +220,9 @@ Every row is a real pipeline run against canary with the real models (Nova Lite 
 | v7 | 1.0.2 | **holdout@1.1.0** (unseen) | **1.00** | **0.100** | **1.00** | 1.00 | 0 | **pass** | Written by a second independent agent after 1.0.2 was frozen. All 17 frauds caught; 2 of 20 legitimate transactions flagged for review (a £148 Tesco shop, a Spotify plan upgrade). Without the model, the floors alone catch 10 of its 19 expected flags and fire on none of its legitimate transactions. |
 | v7 → `stable` | | | | | | | | approved | Promoted by the pipeline after one approval. |
 | v8 | 1.0.2 | tuning@1.0.0 · holdout@1.0.0 · **holdout@1.1.0** | 1.00 · 1.00 · **1.00** | 0.000 · 0.167 · **0.000** | 1.00 · 1.00 · 1.00 | 1.00 | 0 | pass | Security hardening from the audit (closed id format, no instruction-like text in stored history, Function URL opt-in). Same prompts as v7, so the lower FP rates are mostly run-to-run model variance, not an improvement. The hardening changed no verdict the gate checks. |
-| v8 → `stable` | | | | | | | | approved | Promoted after one approval. Stable now runs v8. |
+| v8 → `stable` | | | | | | | | approved | Promoted after one approval. |
+| v8 re-run | 1.0.2 | tuning@1.0.0 · holdout@1.0.0 · holdout@1.1.0 | 1.00 · 1.00 · 1.00 | 0.000 · **0.250** · 0.200 | 1.00 · 1.00 · 1.00 | 1.00 | 0 | **blocked** | A docs-only push re-ran the gate on the *same* v8 an hour later. The false-positive rate moved from 0.167 to 0.250 on one set and from 0.000 to 0.200 on another. The models had been running at their default sampling temperature, so identical requests could get different verdicts, and with about 20 legitimate transactions per set one extra flag moves the rate by 0.04. Nothing was promoted (stable was already v8). |
+| v9 | 1.0.2 | tuning@1.0.0 · holdout@1.0.0 · **holdout@1.1.0** | <!-- v9 results --> _pending_ | | | | | | `temperature: 0` for both models in `config/defaults.json`, so the same transactions get the same verdicts as far as Bedrock allows. Prompts unchanged. |
 
 A prompt change moves through the system exactly as [Part 4 question 1](#1-shipping-a-prompt-change-without-breaking-existing-users-what-does-versioning-look-like) describes. Rows v5 and v6 are question 2 happening for real: the gate stopped a regression before any customer saw it. v6 shows why the held-out set exists: the prompt passed the set it was tuned on and failed the one it had never seen.
 
@@ -273,6 +275,7 @@ The account id appears in older history and in the Cognito login domain. AWS doe
 
 - **Detect it before customers do.** Each run emits a `Flagged` count per `PromptVersion`. Alarms fire on `ScreenerMiss` (the audit overturning clears), `Degraded` and `EventPublishFailed`. A flag-rate alarm per prompt version (anomaly detection on `Flagged`) is the next one to add. The eval gate catches most regressions before promotion. That really happened here: when the review model became unavailable, the FP rate rose to 0.375 and the release was blocked.
 - **Roll back in minutes, with no rebuild.** Run `rollback.yml` with `version=N`. It commits `stable=N` to `config/release.json` and redeploys, which only moves the `stable` endpoint back to the previous immutable runtime version. Because the pin lives in git, the next deploy doesn't undo the rollback. This was learned the hard way: one deploy built from an older commit re-applied that commit's pin, so canary deploys now read the pin from `main` at deploy time. To contain the damage for a single tenant, move just that tenant back to the `stable` ring.
+- **Judge the gate's own noise.** LLM verdicts vary between runs, so one eval run can pass or fail a release by chance; the v8 re-run above shows it. Models run at temperature 0, and in production each set would run several times with the gate applied to the worst run.
 - **Clean up and learn from it.** Webhooks carry `prompt_version` and `run_id`, so the risk team can bulk-dismiss alerts raised by the bad version. Each false positive becomes a new labelled scenario, so the gate catches that regression next time.
 
 ### 3. Two customers use the agent. How do you keep their data, webhook URLs and results separate?
