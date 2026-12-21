@@ -1,0 +1,18 @@
+{
+  "app": "npx tsx bin/app.ts",
+  "watch": { "include": ["bin/**", "lib/**"] },
+  "context": {
+    "agentImage": "skeleton",
+    "fullStack": true,
+    "stubHandlers": false,
+    "screenModelId": "us.anthropic.claude-sonnet-5-5",
+    "reviewModelId": "us.anthropic.claude-opus-5-5",
+    "apiTimeoutMs": 29000,
+    "githubRepo": "grobakidze/risk-monitor-agent",
+    "cdkQualifier": "hnb659fds",
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-apigateway:disableCloudWatchRole": false,
+    "@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion": true
+  }
+}
