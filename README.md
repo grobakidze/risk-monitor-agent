@@ -59,7 +59,7 @@ Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 192 tests
+npm ci && npm run build && npm test          # 198 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -71,6 +71,24 @@ npm run eval -- --api http://localhost:3000 --token acme-bank=dev-token-acme \
 ```
 
 To use real Bedrock locally, run `eval "$(aws configure export-credentials --format env)"; LLM_PROVIDER=bedrock docker compose up -d`.
+
+## Console (UI)
+
+```bash
+npm run dev -w @risk-monitor/console          # http://127.0.0.1:5173
+```
+
+An operator console in React. It lets you:
+
+- pick a back end (the local compose stack, or the deployed AWS stack), a tenant and a release ring (`stable`, `canary` or the tenant's default);
+- load any of the 21 eval scenarios, or edit the batch as a table or as JSON. The browser checks input with the same Zod schema the API enforces;
+- send the batch and read the verdict: summary, each transaction's risk, reasons, signals, which stage decided, prompt versions, models and timings;
+- watch the selected tenant's webhook inbox fill in, filtered to the current run;
+- go back to earlier runs from this session.
+
+**No credential reaches the browser.** The browser calls only `/api/*` on the same local server. A small server-side proxy ([packages/console/server/proxy.ts](packages/console/server/proxy.ts)) does the rest with your own AWS credentials. It reads the stack outputs, takes a Cognito client-credentials token for the tenant, and uses the per-tenant receiver key from Secrets Manager. That is why the console runs on `127.0.0.1` and is not hosted. A public console would need a real user sign-in (a Cognito user pool with a hosted UI), which is out of scope here.
+
+For the AWS back end, use credentials for the account with `AWS_REGION=eu-west-2`. Set `RM_STACK` to override the stack name.
 
 ## Deploy to AWS
 
@@ -123,6 +141,7 @@ packages/mcp-history   MCP server (streamable HTTP): get_customer_history; seed 
 packages/api           Lambda adapter (API Gateway + Function URL) and local gateway, one shared core
 packages/mock-webhook  Webhook receiver (local + Lambda), dedupes on event_id
 packages/evals         21 labelled scenarios (fraud, legit-but-odd, prompt injection, normal) + eval runner
+packages/console       React operator console (Vite) + local credential-holding proxy
 infra                  CDK app (RiskMonitorStack, RiskMonitorCiStack)
 prompts/, config/      Versioned prompts; model ids, thresholds, release pins
 ```
