@@ -1,0 +1,3665 @@
+{
+ "note": "Demo history. Timestamps are materialised at seed time as now - days_ago at time_utc.",
+ "records": [
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0001",
+   "days_ago": 88,
+   "time_utc": "07:34:00",
+   "amount": 8.56,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0002",
+   "days_ago": 87,
+   "time_utc": "13:07:00",
+   "amount": 24.85,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0003",
+   "days_ago": 86,
+   "time_utc": "13:38:00",
+   "amount": 24.54,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0004",
+   "days_ago": 85,
+   "time_utc": "08:57:00",
+   "amount": 26.11,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0075",
+   "days_ago": 85,
+   "time_utc": "09:00:00",
+   "amount": 1850,
+   "currency": "GBP",
+   "merchant": "Oakwood Lettings Ltd"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0005",
+   "days_ago": 84,
+   "time_utc": "08:33:00",
+   "amount": 9.47,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0006",
+   "days_ago": 83,
+   "time_utc": "08:49:00",
+   "amount": 14.67,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0007",
+   "days_ago": 82,
+   "time_utc": "17:49:00",
+   "amount": 24.13,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0008",
+   "days_ago": 81,
+   "time_utc": "17:41:00",
+   "amount": 20.78,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0078",
+   "days_ago": 80,
+   "time_utc": "20:00:00",
+   "amount": 10.99,
+   "currency": "GBP",
+   "merchant": "Netflix"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0009",
+   "days_ago": 79,
+   "time_utc": "07:11:00",
+   "amount": 14.18,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0010",
+   "days_ago": 78,
+   "time_utc": "17:48:00",
+   "amount": 12.74,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0011",
+   "days_ago": 77,
+   "time_utc": "07:16:00",
+   "amount": 11.35,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0012",
+   "days_ago": 75,
+   "time_utc": "21:34:00",
+   "amount": 11.42,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0013",
+   "days_ago": 74,
+   "time_utc": "22:06:00",
+   "amount": 26.04,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0014",
+   "days_ago": 73,
+   "time_utc": "19:18:00",
+   "amount": 5.96,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0015",
+   "days_ago": 72,
+   "time_utc": "09:36:00",
+   "amount": 20.45,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0016",
+   "days_ago": 71,
+   "time_utc": "09:41:00",
+   "amount": 25.05,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0017",
+   "days_ago": 70,
+   "time_utc": "21:24:00",
+   "amount": 6.83,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0018",
+   "days_ago": 69,
+   "time_utc": "18:59:00",
+   "amount": 13.65,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0019",
+   "days_ago": 68,
+   "time_utc": "07:04:00",
+   "amount": 23.64,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0020",
+   "days_ago": 67,
+   "time_utc": "08:23:00",
+   "amount": 10.08,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0021",
+   "days_ago": 66,
+   "time_utc": "22:11:00",
+   "amount": 10.9,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0022",
+   "days_ago": 65,
+   "time_utc": "13:00:00",
+   "amount": 19.2,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0023",
+   "days_ago": 64,
+   "time_utc": "09:35:00",
+   "amount": 20.52,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0024",
+   "days_ago": 63,
+   "time_utc": "09:22:00",
+   "amount": 13.46,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0025",
+   "days_ago": 62,
+   "time_utc": "22:56:00",
+   "amount": 17.28,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0026",
+   "days_ago": 61,
+   "time_utc": "09:32:00",
+   "amount": 15.56,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0027",
+   "days_ago": 59,
+   "time_utc": "21:18:00",
+   "amount": 17.1,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0028",
+   "days_ago": 58,
+   "time_utc": "12:27:00",
+   "amount": 22.16,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0029",
+   "days_ago": 57,
+   "time_utc": "17:18:00",
+   "amount": 19.13,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0030",
+   "days_ago": 56,
+   "time_utc": "09:43:00",
+   "amount": 15.65,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0031",
+   "days_ago": 55,
+   "time_utc": "19:54:00",
+   "amount": 21.47,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0076",
+   "days_ago": 55,
+   "time_utc": "09:00:00",
+   "amount": 1850,
+   "currency": "GBP",
+   "merchant": "Oakwood Lettings Ltd"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0032",
+   "days_ago": 52,
+   "time_utc": "19:03:00",
+   "amount": 16.59,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0033",
+   "days_ago": 51,
+   "time_utc": "19:01:00",
+   "amount": 26.51,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0034",
+   "days_ago": 50,
+   "time_utc": "17:34:00",
+   "amount": 3.77,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0079",
+   "days_ago": 50,
+   "time_utc": "20:00:00",
+   "amount": 10.99,
+   "currency": "GBP",
+   "merchant": "Netflix"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0035",
+   "days_ago": 49,
+   "time_utc": "07:08:00",
+   "amount": 5.7,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0036",
+   "days_ago": 48,
+   "time_utc": "17:25:00",
+   "amount": 27.37,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0037",
+   "days_ago": 47,
+   "time_utc": "12:42:00",
+   "amount": 9.99,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0038",
+   "days_ago": 45,
+   "time_utc": "18:44:00",
+   "amount": 17.74,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0039",
+   "days_ago": 44,
+   "time_utc": "09:06:00",
+   "amount": 11.56,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0040",
+   "days_ago": 43,
+   "time_utc": "18:49:00",
+   "amount": 10.29,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0041",
+   "days_ago": 42,
+   "time_utc": "12:43:00",
+   "amount": 16.08,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0042",
+   "days_ago": 41,
+   "time_utc": "09:48:00",
+   "amount": 27.01,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0043",
+   "days_ago": 39,
+   "time_utc": "17:30:00",
+   "amount": 20.44,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0044",
+   "days_ago": 38,
+   "time_utc": "07:49:00",
+   "amount": 8.69,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0045",
+   "days_ago": 36,
+   "time_utc": "18:07:00",
+   "amount": 15.49,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0046",
+   "days_ago": 34,
+   "time_utc": "08:48:00",
+   "amount": 27.19,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0047",
+   "days_ago": 33,
+   "time_utc": "09:47:00",
+   "amount": 24.74,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0048",
+   "days_ago": 31,
+   "time_utc": "18:55:00",
+   "amount": 18.54,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0049",
+   "days_ago": 29,
+   "time_utc": "19:26:00",
+   "amount": 22.59,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0050",
+   "days_ago": 28,
+   "time_utc": "17:14:00",
+   "amount": 6.89,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0051",
+   "days_ago": 27,
+   "time_utc": "19:41:00",
+   "amount": 8.67,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0052",
+   "days_ago": 26,
+   "time_utc": "21:58:00",
+   "amount": 12.99,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0053",
+   "days_ago": 25,
+   "time_utc": "08:50:00",
+   "amount": 9.45,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0077",
+   "days_ago": 25,
+   "time_utc": "09:00:00",
+   "amount": 1850,
+   "currency": "GBP",
+   "merchant": "Oakwood Lettings Ltd"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0054",
+   "days_ago": 24,
+   "time_utc": "12:43:00",
+   "amount": 10.39,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0055",
+   "days_ago": 22,
+   "time_utc": "07:51:00",
+   "amount": 7.6,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0056",
+   "days_ago": 21,
+   "time_utc": "22:48:00",
+   "amount": 14.56,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0057",
+   "days_ago": 20,
+   "time_utc": "13:53:00",
+   "amount": 4.02,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0080",
+   "days_ago": 20,
+   "time_utc": "20:00:00",
+   "amount": 10.99,
+   "currency": "GBP",
+   "merchant": "Netflix"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0058",
+   "days_ago": 19,
+   "time_utc": "19:16:00",
+   "amount": 9.47,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0059",
+   "days_ago": 18,
+   "time_utc": "07:49:00",
+   "amount": 7.5,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0060",
+   "days_ago": 17,
+   "time_utc": "08:23:00",
+   "amount": 27.54,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0061",
+   "days_ago": 16,
+   "time_utc": "17:42:00",
+   "amount": 7.9,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0062",
+   "days_ago": 15,
+   "time_utc": "18:59:00",
+   "amount": 8.86,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0063",
+   "days_ago": 13,
+   "time_utc": "09:55:00",
+   "amount": 26.76,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0064",
+   "days_ago": 12,
+   "time_utc": "22:20:00",
+   "amount": 8.16,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0065",
+   "days_ago": 11,
+   "time_utc": "07:04:00",
+   "amount": 20.71,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0066",
+   "days_ago": 10,
+   "time_utc": "19:27:00",
+   "amount": 21.94,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0067",
+   "days_ago": 9,
+   "time_utc": "12:30:00",
+   "amount": 9.81,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0068",
+   "days_ago": 8,
+   "time_utc": "07:45:00",
+   "amount": 11.88,
+   "currency": "GBP",
+   "merchant": "TfL Travel"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0069",
+   "days_ago": 7,
+   "time_utc": "21:23:00",
+   "amount": 16.6,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0070",
+   "days_ago": 6,
+   "time_utc": "17:09:00",
+   "amount": 15.97,
+   "currency": "GBP",
+   "merchant": "Tesco"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0071",
+   "days_ago": 5,
+   "time_utc": "09:59:00",
+   "amount": 13.38,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0072",
+   "days_ago": 3,
+   "time_utc": "21:16:00",
+   "amount": 12.78,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0073",
+   "days_ago": 2,
+   "time_utc": "09:32:00",
+   "amount": 10.69,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a1",
+   "transaction_id": "seed-0074",
+   "days_ago": 1,
+   "time_utc": "08:42:00",
+   "amount": 22.93,
+   "currency": "GBP",
+   "merchant": "Pret A Manger"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0081",
+   "days_ago": 88,
+   "time_utc": "03:10:00",
+   "amount": 40.24,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0082",
+   "days_ago": 87,
+   "time_utc": "03:53:00",
+   "amount": 41.23,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0083",
+   "days_ago": 85,
+   "time_utc": "03:09:00",
+   "amount": 23.74,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0084",
+   "days_ago": 84,
+   "time_utc": "04:11:00",
+   "amount": 39.98,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0085",
+   "days_ago": 83,
+   "time_utc": "03:42:00",
+   "amount": 23.01,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0134",
+   "days_ago": 83,
+   "time_utc": "19:19:00",
+   "amount": 22.61,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0086",
+   "days_ago": 82,
+   "time_utc": "03:43:00",
+   "amount": 41.4,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0087",
+   "days_ago": 81,
+   "time_utc": "03:59:00",
+   "amount": 27.13,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0135",
+   "days_ago": 81,
+   "time_utc": "06:44:00",
+   "amount": 15.5,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0088",
+   "days_ago": 79,
+   "time_utc": "04:18:00",
+   "amount": 27.96,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0136",
+   "days_ago": 79,
+   "time_utc": "20:36:00",
+   "amount": 15.79,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0089",
+   "days_ago": 78,
+   "time_utc": "04:47:00",
+   "amount": 27.43,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0090",
+   "days_ago": 76,
+   "time_utc": "02:02:00",
+   "amount": 42.01,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0091",
+   "days_ago": 75,
+   "time_utc": "03:54:00",
+   "amount": 29.83,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0092",
+   "days_ago": 73,
+   "time_utc": "03:29:00",
+   "amount": 24.76,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0137",
+   "days_ago": 73,
+   "time_utc": "20:09:00",
+   "amount": 14.7,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0093",
+   "days_ago": 71,
+   "time_utc": "04:20:00",
+   "amount": 34.96,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0094",
+   "days_ago": 70,
+   "time_utc": "02:47:00",
+   "amount": 23.21,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0138",
+   "days_ago": 68,
+   "time_utc": "22:02:00",
+   "amount": 34.15,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0095",
+   "days_ago": 66,
+   "time_utc": "02:03:00",
+   "amount": 28.24,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0096",
+   "days_ago": 64,
+   "time_utc": "02:04:00",
+   "amount": 33.94,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0139",
+   "days_ago": 64,
+   "time_utc": "00:11:00",
+   "amount": 6.7,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0097",
+   "days_ago": 63,
+   "time_utc": "03:03:00",
+   "amount": 41.67,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0098",
+   "days_ago": 62,
+   "time_utc": "04:42:00",
+   "amount": 42.16,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0099",
+   "days_ago": 60,
+   "time_utc": "03:07:00",
+   "amount": 33.9,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0140",
+   "days_ago": 59,
+   "time_utc": "22:02:00",
+   "amount": 34.39,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0141",
+   "days_ago": 58,
+   "time_utc": "22:55:00",
+   "amount": 25.74,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0100",
+   "days_ago": 57,
+   "time_utc": "02:36:00",
+   "amount": 34.62,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0142",
+   "days_ago": 56,
+   "time_utc": "06:57:00",
+   "amount": 14.36,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0101",
+   "days_ago": 54,
+   "time_utc": "02:28:00",
+   "amount": 41.47,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0143",
+   "days_ago": 54,
+   "time_utc": "21:00:00",
+   "amount": 34.08,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0144",
+   "days_ago": 52,
+   "time_utc": "21:01:00",
+   "amount": 30.84,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0102",
+   "days_ago": 50,
+   "time_utc": "04:48:00",
+   "amount": 39.45,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0145",
+   "days_ago": 50,
+   "time_utc": "21:06:00",
+   "amount": 29.48,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0103",
+   "days_ago": 48,
+   "time_utc": "03:41:00",
+   "amount": 29.45,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0146",
+   "days_ago": 48,
+   "time_utc": "01:54:00",
+   "amount": 9.31,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0104",
+   "days_ago": 47,
+   "time_utc": "02:51:00",
+   "amount": 32.43,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0105",
+   "days_ago": 46,
+   "time_utc": "03:20:00",
+   "amount": 33.76,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0106",
+   "days_ago": 44,
+   "time_utc": "03:17:00",
+   "amount": 35.62,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0107",
+   "days_ago": 43,
+   "time_utc": "03:08:00",
+   "amount": 25.59,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0147",
+   "days_ago": 42,
+   "time_utc": "22:12:00",
+   "amount": 39.05,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0148",
+   "days_ago": 41,
+   "time_utc": "05:52:00",
+   "amount": 38.25,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0108",
+   "days_ago": 40,
+   "time_utc": "04:53:00",
+   "amount": 35.27,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0149",
+   "days_ago": 40,
+   "time_utc": "00:59:00",
+   "amount": 38.3,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0109",
+   "days_ago": 39,
+   "time_utc": "03:24:00",
+   "amount": 38.78,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0150",
+   "days_ago": 39,
+   "time_utc": "22:22:00",
+   "amount": 14.45,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0110",
+   "days_ago": 38,
+   "time_utc": "02:34:00",
+   "amount": 42.82,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0151",
+   "days_ago": 38,
+   "time_utc": "01:39:00",
+   "amount": 9.17,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0111",
+   "days_ago": 37,
+   "time_utc": "03:06:00",
+   "amount": 38.2,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0112",
+   "days_ago": 36,
+   "time_utc": "04:55:00",
+   "amount": 26.17,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0152",
+   "days_ago": 35,
+   "time_utc": "20:08:00",
+   "amount": 25.05,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0113",
+   "days_ago": 34,
+   "time_utc": "04:13:00",
+   "amount": 23.24,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0153",
+   "days_ago": 33,
+   "time_utc": "22:03:00",
+   "amount": 29.47,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0114",
+   "days_ago": 32,
+   "time_utc": "03:08:00",
+   "amount": 44.25,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0115",
+   "days_ago": 31,
+   "time_utc": "02:44:00",
+   "amount": 42.8,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0154",
+   "days_ago": 31,
+   "time_utc": "01:59:00",
+   "amount": 12.62,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0155",
+   "days_ago": 30,
+   "time_utc": "23:04:00",
+   "amount": 4.35,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0116",
+   "days_ago": 29,
+   "time_utc": "04:32:00",
+   "amount": 35.37,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0156",
+   "days_ago": 29,
+   "time_utc": "20:00:00",
+   "amount": 39.9,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0117",
+   "days_ago": 26,
+   "time_utc": "03:06:00",
+   "amount": 31.29,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0157",
+   "days_ago": 26,
+   "time_utc": "05:07:00",
+   "amount": 6.71,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0118",
+   "days_ago": 25,
+   "time_utc": "04:03:00",
+   "amount": 39.48,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0158",
+   "days_ago": 25,
+   "time_utc": "23:29:00",
+   "amount": 27.06,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0119",
+   "days_ago": 23,
+   "time_utc": "03:50:00",
+   "amount": 32.05,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0159",
+   "days_ago": 22,
+   "time_utc": "00:44:00",
+   "amount": 26.32,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0120",
+   "days_ago": 21,
+   "time_utc": "03:32:00",
+   "amount": 25.67,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0160",
+   "days_ago": 21,
+   "time_utc": "00:44:00",
+   "amount": 15.09,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0161",
+   "days_ago": 20,
+   "time_utc": "01:23:00",
+   "amount": 11.52,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0121",
+   "days_ago": 18,
+   "time_utc": "04:45:00",
+   "amount": 38.44,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0162",
+   "days_ago": 18,
+   "time_utc": "19:43:00",
+   "amount": 7.64,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0122",
+   "days_ago": 17,
+   "time_utc": "03:21:00",
+   "amount": 39.58,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0123",
+   "days_ago": 16,
+   "time_utc": "02:59:00",
+   "amount": 23.89,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0163",
+   "days_ago": 16,
+   "time_utc": "23:56:00",
+   "amount": 36.3,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0124",
+   "days_ago": 15,
+   "time_utc": "03:31:00",
+   "amount": 33.37,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0125",
+   "days_ago": 13,
+   "time_utc": "03:08:00",
+   "amount": 31.46,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0164",
+   "days_ago": 13,
+   "time_utc": "19:29:00",
+   "amount": 25.51,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0126",
+   "days_ago": 12,
+   "time_utc": "03:44:00",
+   "amount": 32.21,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0165",
+   "days_ago": 12,
+   "time_utc": "05:17:00",
+   "amount": 30.58,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0127",
+   "days_ago": 11,
+   "time_utc": "03:23:00",
+   "amount": 38.46,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0128",
+   "days_ago": 10,
+   "time_utc": "04:26:00",
+   "amount": 28.57,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0166",
+   "days_ago": 10,
+   "time_utc": "01:50:00",
+   "amount": 29.49,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0167",
+   "days_ago": 9,
+   "time_utc": "21:20:00",
+   "amount": 21.34,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0129",
+   "days_ago": 8,
+   "time_utc": "04:55:00",
+   "amount": 35.74,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0130",
+   "days_ago": 7,
+   "time_utc": "02:10:00",
+   "amount": 38.42,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0168",
+   "days_ago": 7,
+   "time_utc": "23:12:00",
+   "amount": 5.7,
+   "currency": "GBP",
+   "merchant": "Shell"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0131",
+   "days_ago": 6,
+   "time_utc": "02:11:00",
+   "amount": 27.9,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0169",
+   "days_ago": 6,
+   "time_utc": "05:30:00",
+   "amount": 19.52,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0132",
+   "days_ago": 5,
+   "time_utc": "03:19:00",
+   "amount": 24.74,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0133",
+   "days_ago": 3,
+   "time_utc": "02:42:00",
+   "amount": 43.19,
+   "currency": "GBP",
+   "merchant": "Tesco Express"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a2",
+   "transaction_id": "seed-0170",
+   "days_ago": 3,
+   "time_utc": "20:52:00",
+   "amount": 16.94,
+   "currency": "GBP",
+   "merchant": "Boots"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0171",
+   "days_ago": 86,
+   "time_utc": "17:08:00",
+   "amount": 13.42,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0172",
+   "days_ago": 85,
+   "time_utc": "17:20:00",
+   "amount": 32.8,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0173",
+   "days_ago": 84,
+   "time_utc": "17:23:00",
+   "amount": 15.64,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0174",
+   "days_ago": 82,
+   "time_utc": "19:52:00",
+   "amount": 43.26,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0175",
+   "days_ago": 81,
+   "time_utc": "17:07:00",
+   "amount": 26.75,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0176",
+   "days_ago": 80,
+   "time_utc": "12:23:00",
+   "amount": 31.21,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0177",
+   "days_ago": 79,
+   "time_utc": "19:35:00",
+   "amount": 26.81,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0178",
+   "days_ago": 78,
+   "time_utc": "10:40:00",
+   "amount": 19.88,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0179",
+   "days_ago": 77,
+   "time_utc": "14:37:00",
+   "amount": 22.51,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0180",
+   "days_ago": 76,
+   "time_utc": "10:18:00",
+   "amount": 27,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0181",
+   "days_ago": 75,
+   "time_utc": "17:24:00",
+   "amount": 21.83,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0182",
+   "days_ago": 71,
+   "time_utc": "14:24:00",
+   "amount": 44.5,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0183",
+   "days_ago": 70,
+   "time_utc": "10:51:00",
+   "amount": 19.48,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0184",
+   "days_ago": 68,
+   "time_utc": "12:00:00",
+   "amount": 27.01,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0185",
+   "days_ago": 67,
+   "time_utc": "17:21:00",
+   "amount": 21.51,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0186",
+   "days_ago": 63,
+   "time_utc": "14:05:00",
+   "amount": 39.69,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0187",
+   "days_ago": 60,
+   "time_utc": "14:11:00",
+   "amount": 22.58,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0188",
+   "days_ago": 59,
+   "time_utc": "12:53:00",
+   "amount": 34.25,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0189",
+   "days_ago": 55,
+   "time_utc": "14:54:00",
+   "amount": 28.21,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0190",
+   "days_ago": 54,
+   "time_utc": "14:28:00",
+   "amount": 39.03,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0191",
+   "days_ago": 53,
+   "time_utc": "19:03:00",
+   "amount": 34.74,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0192",
+   "days_ago": 52,
+   "time_utc": "14:46:00",
+   "amount": 44.37,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0193",
+   "days_ago": 51,
+   "time_utc": "19:49:00",
+   "amount": 16.8,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0194",
+   "days_ago": 46,
+   "time_utc": "12:28:00",
+   "amount": 17.76,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0195",
+   "days_ago": 45,
+   "time_utc": "12:38:00",
+   "amount": 16.06,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0196",
+   "days_ago": 44,
+   "time_utc": "12:29:00",
+   "amount": 22.23,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0197",
+   "days_ago": 43,
+   "time_utc": "10:30:00",
+   "amount": 40.71,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0198",
+   "days_ago": 42,
+   "time_utc": "12:08:00",
+   "amount": 47.18,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0199",
+   "days_ago": 41,
+   "time_utc": "10:39:00",
+   "amount": 35.42,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0200",
+   "days_ago": 40,
+   "time_utc": "14:37:00",
+   "amount": 31.05,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0201",
+   "days_ago": 37,
+   "time_utc": "12:11:00",
+   "amount": 16.78,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0202",
+   "days_ago": 33,
+   "time_utc": "10:35:00",
+   "amount": 41.02,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0203",
+   "days_ago": 32,
+   "time_utc": "14:50:00",
+   "amount": 36.46,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0204",
+   "days_ago": 31,
+   "time_utc": "17:03:00",
+   "amount": 47.07,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0205",
+   "days_ago": 30,
+   "time_utc": "14:46:00",
+   "amount": 12.11,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0206",
+   "days_ago": 29,
+   "time_utc": "19:10:00",
+   "amount": 28.59,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0207",
+   "days_ago": 28,
+   "time_utc": "14:39:00",
+   "amount": 28.66,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0208",
+   "days_ago": 25,
+   "time_utc": "17:18:00",
+   "amount": 44.02,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0209",
+   "days_ago": 23,
+   "time_utc": "10:19:00",
+   "amount": 27.81,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0210",
+   "days_ago": 22,
+   "time_utc": "17:48:00",
+   "amount": 25.84,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0211",
+   "days_ago": 20,
+   "time_utc": "12:55:00",
+   "amount": 43.95,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0212",
+   "days_ago": 17,
+   "time_utc": "14:13:00",
+   "amount": 34.36,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0213",
+   "days_ago": 16,
+   "time_utc": "19:04:00",
+   "amount": 31.51,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0214",
+   "days_ago": 14,
+   "time_utc": "17:44:00",
+   "amount": 34.18,
+   "currency": "GBP",
+   "merchant": "Waterstones"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0215",
+   "days_ago": 13,
+   "time_utc": "14:57:00",
+   "amount": 28.24,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0216",
+   "days_ago": 12,
+   "time_utc": "19:54:00",
+   "amount": 37.43,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0217",
+   "days_ago": 11,
+   "time_utc": "17:20:00",
+   "amount": 17.21,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0218",
+   "days_ago": 8,
+   "time_utc": "10:33:00",
+   "amount": 21.73,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0219",
+   "days_ago": 7,
+   "time_utc": "14:06:00",
+   "amount": 22.57,
+   "currency": "GBP",
+   "merchant": "Sainsbury's"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0220",
+   "days_ago": 4,
+   "time_utc": "10:36:00",
+   "amount": 32.62,
+   "currency": "GBP",
+   "merchant": "Costa Coffee"
+  },
+  {
+   "tenant_id": "acme-bank",
+   "customer_id": "cust-a3",
+   "transaction_id": "seed-0221",
+   "days_ago": 1,
+   "time_utc": "19:26:00",
+   "amount": 27.15,
+   "currency": "GBP",
+   "merchant": "Amazon UK"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0222",
+   "days_ago": 88,
+   "time_utc": "09:44:00",
+   "amount": 90.62,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0257",
+   "days_ago": 86,
+   "time_utc": "08:00:00",
+   "amount": 3200,
+   "currency": "GBP",
+   "merchant": "BrightHR Payroll Services"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0223",
+   "days_ago": 84,
+   "time_utc": "11:33:00",
+   "amount": 139.89,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0224",
+   "days_ago": 82,
+   "time_utc": "14:32:00",
+   "amount": 119.79,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0225",
+   "days_ago": 80,
+   "time_utc": "09:46:00",
+   "amount": 126.57,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0226",
+   "days_ago": 79,
+   "time_utc": "16:25:00",
+   "amount": 92.46,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0227",
+   "days_ago": 75,
+   "time_utc": "11:10:00",
+   "amount": 82.66,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0228",
+   "days_ago": 72,
+   "time_utc": "14:18:00",
+   "amount": 168.01,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0229",
+   "days_ago": 69,
+   "time_utc": "10:29:00",
+   "amount": 166.4,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0230",
+   "days_ago": 68,
+   "time_utc": "11:45:00",
+   "amount": 120.17,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0231",
+   "days_ago": 66,
+   "time_utc": "10:42:00",
+   "amount": 148.75,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0232",
+   "days_ago": 64,
+   "time_utc": "15:32:00",
+   "amount": 163.93,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0233",
+   "days_ago": 62,
+   "time_utc": "11:26:00",
+   "amount": 78.11,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0234",
+   "days_ago": 61,
+   "time_utc": "09:38:00",
+   "amount": 96.13,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0235",
+   "days_ago": 59,
+   "time_utc": "14:50:00",
+   "amount": 103.69,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0236",
+   "days_ago": 58,
+   "time_utc": "15:08:00",
+   "amount": 82.48,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0237",
+   "days_ago": 57,
+   "time_utc": "14:40:00",
+   "amount": 103.99,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0238",
+   "days_ago": 56,
+   "time_utc": "09:47:00",
+   "amount": 93.4,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0258",
+   "days_ago": 56,
+   "time_utc": "08:00:00",
+   "amount": 3200,
+   "currency": "GBP",
+   "merchant": "BrightHR Payroll Services"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0239",
+   "days_ago": 54,
+   "time_utc": "11:06:00",
+   "amount": 161.31,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0240",
+   "days_ago": 47,
+   "time_utc": "15:46:00",
+   "amount": 89.51,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0241",
+   "days_ago": 42,
+   "time_utc": "11:01:00",
+   "amount": 133.29,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0242",
+   "days_ago": 38,
+   "time_utc": "15:43:00",
+   "amount": 160.14,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0243",
+   "days_ago": 37,
+   "time_utc": "16:10:00",
+   "amount": 117.81,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0244",
+   "days_ago": 34,
+   "time_utc": "11:19:00",
+   "amount": 77.73,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0245",
+   "days_ago": 33,
+   "time_utc": "16:59:00",
+   "amount": 89.33,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0246",
+   "days_ago": 31,
+   "time_utc": "14:53:00",
+   "amount": 133.05,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0247",
+   "days_ago": 27,
+   "time_utc": "09:21:00",
+   "amount": 122.92,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0259",
+   "days_ago": 26,
+   "time_utc": "08:00:00",
+   "amount": 3200,
+   "currency": "GBP",
+   "merchant": "BrightHR Payroll Services"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0248",
+   "days_ago": 25,
+   "time_utc": "09:47:00",
+   "amount": 125.54,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0249",
+   "days_ago": 22,
+   "time_utc": "15:10:00",
+   "amount": 98.41,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0250",
+   "days_ago": 15,
+   "time_utc": "10:18:00",
+   "amount": 156.09,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0251",
+   "days_ago": 10,
+   "time_utc": "15:25:00",
+   "amount": 105.43,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0252",
+   "days_ago": 9,
+   "time_utc": "11:37:00",
+   "amount": 114.21,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0253",
+   "days_ago": 8,
+   "time_utc": "10:03:00",
+   "amount": 105.93,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0254",
+   "days_ago": 7,
+   "time_utc": "10:28:00",
+   "amount": 137.11,
+   "currency": "GBP",
+   "merchant": "BT Business"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0255",
+   "days_ago": 6,
+   "time_utc": "09:42:00",
+   "amount": 135.44,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g1",
+   "transaction_id": "seed-0256",
+   "days_ago": 2,
+   "time_utc": "11:00:00",
+   "amount": 165.01,
+   "currency": "GBP",
+   "merchant": "Staples"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0269",
+   "days_ago": 87,
+   "time_utc": "12:10:00",
+   "amount": 27.88,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0270",
+   "days_ago": 86,
+   "time_utc": "08:43:00",
+   "amount": 41.87,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0271",
+   "days_ago": 84,
+   "time_utc": "19:13:00",
+   "amount": 48.81,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0317",
+   "days_ago": 84,
+   "time_utc": "07:30:00",
+   "amount": 11.99,
+   "currency": "GBP",
+   "merchant": "Spotify"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0272",
+   "days_ago": 83,
+   "time_utc": "08:01:00",
+   "amount": 52.64,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0273",
+   "days_ago": 81,
+   "time_utc": "08:42:00",
+   "amount": 34.36,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0274",
+   "days_ago": 80,
+   "time_utc": "08:15:00",
+   "amount": 51,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0275",
+   "days_ago": 77,
+   "time_utc": "18:50:00",
+   "amount": 36.62,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0276",
+   "days_ago": 75,
+   "time_utc": "18:42:00",
+   "amount": 30.25,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0260",
+   "days_ago": 74,
+   "time_utc": "11:51:00",
+   "amount": 95.85,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0277",
+   "days_ago": 74,
+   "time_utc": "22:22:00",
+   "amount": 41.91,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0278",
+   "days_ago": 73,
+   "time_utc": "12:58:00",
+   "amount": 46.22,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0279",
+   "days_ago": 71,
+   "time_utc": "18:38:00",
+   "amount": 52.96,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0280",
+   "days_ago": 69,
+   "time_utc": "19:50:00",
+   "amount": 25.79,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0281",
+   "days_ago": 67,
+   "time_utc": "19:03:00",
+   "amount": 32.39,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0282",
+   "days_ago": 66,
+   "time_utc": "22:40:00",
+   "amount": 53.4,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0283",
+   "days_ago": 65,
+   "time_utc": "08:01:00",
+   "amount": 51.44,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0261",
+   "days_ago": 62,
+   "time_utc": "18:07:00",
+   "amount": 56.15,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0284",
+   "days_ago": 60,
+   "time_utc": "22:18:00",
+   "amount": 50.64,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0285",
+   "days_ago": 59,
+   "time_utc": "19:34:00",
+   "amount": 59.15,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0286",
+   "days_ago": 58,
+   "time_utc": "22:34:00",
+   "amount": 47.91,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0287",
+   "days_ago": 56,
+   "time_utc": "08:44:00",
+   "amount": 46.23,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0318",
+   "days_ago": 54,
+   "time_utc": "07:30:00",
+   "amount": 11.99,
+   "currency": "GBP",
+   "merchant": "Spotify"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0288",
+   "days_ago": 52,
+   "time_utc": "18:44:00",
+   "amount": 23.66,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0289",
+   "days_ago": 50,
+   "time_utc": "22:54:00",
+   "amount": 24.48,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0290",
+   "days_ago": 48,
+   "time_utc": "22:36:00",
+   "amount": 58.11,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0291",
+   "days_ago": 47,
+   "time_utc": "12:29:00",
+   "amount": 31.5,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0292",
+   "days_ago": 44,
+   "time_utc": "12:54:00",
+   "amount": 59.4,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0293",
+   "days_ago": 43,
+   "time_utc": "22:38:00",
+   "amount": 37.56,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0262",
+   "days_ago": 38,
+   "time_utc": "18:27:00",
+   "amount": 114.47,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0294",
+   "days_ago": 38,
+   "time_utc": "08:29:00",
+   "amount": 31.24,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0295",
+   "days_ago": 37,
+   "time_utc": "22:34:00",
+   "amount": 41.45,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0296",
+   "days_ago": 36,
+   "time_utc": "12:30:00",
+   "amount": 34.16,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0297",
+   "days_ago": 35,
+   "time_utc": "08:54:00",
+   "amount": 48.3,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0298",
+   "days_ago": 34,
+   "time_utc": "12:28:00",
+   "amount": 42.2,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0263",
+   "days_ago": 31,
+   "time_utc": "11:47:00",
+   "amount": 32.58,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0299",
+   "days_ago": 31,
+   "time_utc": "12:09:00",
+   "amount": 27.15,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0300",
+   "days_ago": 30,
+   "time_utc": "19:06:00",
+   "amount": 57.65,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0301",
+   "days_ago": 28,
+   "time_utc": "19:31:00",
+   "amount": 23.51,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0264",
+   "days_ago": 27,
+   "time_utc": "18:41:00",
+   "amount": 78.1,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0302",
+   "days_ago": 27,
+   "time_utc": "19:24:00",
+   "amount": 51.87,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0303",
+   "days_ago": 25,
+   "time_utc": "08:19:00",
+   "amount": 23.99,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0304",
+   "days_ago": 24,
+   "time_utc": "18:39:00",
+   "amount": 34.71,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0319",
+   "days_ago": 24,
+   "time_utc": "07:30:00",
+   "amount": 11.99,
+   "currency": "GBP",
+   "merchant": "Spotify"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0305",
+   "days_ago": 22,
+   "time_utc": "19:22:00",
+   "amount": 37.16,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0306",
+   "days_ago": 20,
+   "time_utc": "18:10:00",
+   "amount": 54.75,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0265",
+   "days_ago": 19,
+   "time_utc": "11:10:00",
+   "amount": 93.37,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0307",
+   "days_ago": 18,
+   "time_utc": "18:21:00",
+   "amount": 51.99,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0308",
+   "days_ago": 14,
+   "time_utc": "19:46:00",
+   "amount": 26.15,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0266",
+   "days_ago": 13,
+   "time_utc": "18:55:00",
+   "amount": 92.81,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0267",
+   "days_ago": 11,
+   "time_utc": "11:52:00",
+   "amount": 51.28,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0309",
+   "days_ago": 11,
+   "time_utc": "18:07:00",
+   "amount": 28.87,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0310",
+   "days_ago": 9,
+   "time_utc": "18:08:00",
+   "amount": 34.4,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0311",
+   "days_ago": 8,
+   "time_utc": "08:11:00",
+   "amount": 25.14,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0312",
+   "days_ago": 7,
+   "time_utc": "08:07:00",
+   "amount": 42.01,
+   "currency": "GBP",
+   "merchant": "Waitrose"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0313",
+   "days_ago": 6,
+   "time_utc": "12:16:00",
+   "amount": 23.22,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0314",
+   "days_ago": 5,
+   "time_utc": "22:01:00",
+   "amount": 48.75,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0315",
+   "days_ago": 4,
+   "time_utc": "12:40:00",
+   "amount": 26.15,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0268",
+   "days_ago": 3,
+   "time_utc": "11:08:00",
+   "amount": 92.84,
+   "currency": "GBP",
+   "merchant": "Currys"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g2",
+   "transaction_id": "seed-0316",
+   "days_ago": 2,
+   "time_utc": "12:26:00",
+   "amount": 45.15,
+   "currency": "GBP",
+   "merchant": "Uber"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0320",
+   "days_ago": 88,
+   "time_utc": "18:53:00",
+   "amount": 27.55,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0321",
+   "days_ago": 87,
+   "time_utc": "18:50:00",
+   "amount": 22.25,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0322",
+   "days_ago": 86,
+   "time_utc": "18:38:00",
+   "amount": 10.27,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0323",
+   "days_ago": 85,
+   "time_utc": "18:23:00",
+   "amount": 15.98,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0324",
+   "days_ago": 84,
+   "time_utc": "12:40:00",
+   "amount": 10.11,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0325",
+   "days_ago": 83,
+   "time_utc": "12:01:00",
+   "amount": 25.32,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0326",
+   "days_ago": 82,
+   "time_utc": "08:40:00",
+   "amount": 25.99,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0327",
+   "days_ago": 81,
+   "time_utc": "12:41:00",
+   "amount": 14.71,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0328",
+   "days_ago": 74,
+   "time_utc": "17:46:00",
+   "amount": 15.54,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0329",
+   "days_ago": 71,
+   "time_utc": "08:57:00",
+   "amount": 10.46,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0330",
+   "days_ago": 68,
+   "time_utc": "18:18:00",
+   "amount": 27.38,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0331",
+   "days_ago": 65,
+   "time_utc": "17:27:00",
+   "amount": 17.22,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0332",
+   "days_ago": 64,
+   "time_utc": "13:53:00",
+   "amount": 23.2,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0333",
+   "days_ago": 63,
+   "time_utc": "08:08:00",
+   "amount": 22.18,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0334",
+   "days_ago": 60,
+   "time_utc": "13:13:00",
+   "amount": 27.31,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0335",
+   "days_ago": 58,
+   "time_utc": "13:00:00",
+   "amount": 8.94,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0336",
+   "days_ago": 54,
+   "time_utc": "08:43:00",
+   "amount": 6.6,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0337",
+   "days_ago": 53,
+   "time_utc": "17:23:00",
+   "amount": 18.8,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0338",
+   "days_ago": 52,
+   "time_utc": "17:59:00",
+   "amount": 13.3,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0339",
+   "days_ago": 51,
+   "time_utc": "17:39:00",
+   "amount": 28.48,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0340",
+   "days_ago": 50,
+   "time_utc": "08:43:00",
+   "amount": 18.54,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0341",
+   "days_ago": 47,
+   "time_utc": "12:53:00",
+   "amount": 6.58,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0342",
+   "days_ago": 46,
+   "time_utc": "08:15:00",
+   "amount": 28.88,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0343",
+   "days_ago": 44,
+   "time_utc": "13:11:00",
+   "amount": 17.51,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0344",
+   "days_ago": 42,
+   "time_utc": "08:13:00",
+   "amount": 19.16,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0345",
+   "days_ago": 41,
+   "time_utc": "17:58:00",
+   "amount": 13.03,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0346",
+   "days_ago": 40,
+   "time_utc": "12:36:00",
+   "amount": 7.51,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0347",
+   "days_ago": 38,
+   "time_utc": "12:43:00",
+   "amount": 21.62,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0348",
+   "days_ago": 37,
+   "time_utc": "08:55:00",
+   "amount": 14.36,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0349",
+   "days_ago": 34,
+   "time_utc": "12:25:00",
+   "amount": 22.76,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0350",
+   "days_ago": 33,
+   "time_utc": "18:52:00",
+   "amount": 25.48,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0351",
+   "days_ago": 31,
+   "time_utc": "08:08:00",
+   "amount": 11.27,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0352",
+   "days_ago": 30,
+   "time_utc": "12:35:00",
+   "amount": 10.7,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0353",
+   "days_ago": 29,
+   "time_utc": "12:41:00",
+   "amount": 21.24,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0354",
+   "days_ago": 25,
+   "time_utc": "18:54:00",
+   "amount": 16.95,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0355",
+   "days_ago": 22,
+   "time_utc": "18:42:00",
+   "amount": 10.33,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0356",
+   "days_ago": 19,
+   "time_utc": "08:05:00",
+   "amount": 14.95,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0357",
+   "days_ago": 17,
+   "time_utc": "18:58:00",
+   "amount": 14.78,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0358",
+   "days_ago": 16,
+   "time_utc": "17:16:00",
+   "amount": 13.32,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0359",
+   "days_ago": 15,
+   "time_utc": "08:50:00",
+   "amount": 10.58,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0360",
+   "days_ago": 14,
+   "time_utc": "12:58:00",
+   "amount": 20.9,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0361",
+   "days_ago": 11,
+   "time_utc": "18:46:00",
+   "amount": 24.26,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0362",
+   "days_ago": 10,
+   "time_utc": "17:55:00",
+   "amount": 29.43,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0363",
+   "days_ago": 6,
+   "time_utc": "12:46:00",
+   "amount": 21.94,
+   "currency": "GBP",
+   "merchant": "Greggs"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0364",
+   "days_ago": 5,
+   "time_utc": "17:09:00",
+   "amount": 23.6,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0365",
+   "days_ago": 4,
+   "time_utc": "18:24:00",
+   "amount": 25.19,
+   "currency": "GBP",
+   "merchant": "Lidl"
+  },
+  {
+   "tenant_id": "globex-pay",
+   "customer_id": "cust-g3",
+   "transaction_id": "seed-0366",
+   "days_ago": 3,
+   "time_utc": "17:16:00",
+   "amount": 21.46,
+   "currency": "GBP",
+   "merchant": "Trainline"
+  }
+ ]
+}

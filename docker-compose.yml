@@ -1,6 +1,7 @@
 # Local stack: same agent image as AgentCore, plus local stand-ins for AWS pieces.
+# Prereq: `npm ci && npm run build` on the host (gateway, mock-webhook and the seed job run from the mounted repo).
 # Default is the deterministic stub LLM. For real Bedrock:
-#   LLM_PROVIDER=bedrock AWS_PROFILE=<profile> docker compose up --build
+#   eval "$(aws configure export-credentials --format env)"; LLM_PROVIDER=bedrock docker compose up --build
 name: risk-monitor
 
 x-node-base: &node-base
@@ -29,8 +30,10 @@ services:
     restart: "no"
 
   mcp-history:
-    <<: *node-base
-    depends_on: [init-db]
+    image: risk-monitor-agent:local   # same image as the agent; different entrypoint
+    depends_on:
+      agent-image: { condition: service_completed_successfully }
+      init-db: { condition: service_completed_successfully }
     environment:
       AWS_REGION: eu-west-2
       AWS_ACCESS_KEY_ID: local
@@ -38,7 +41,7 @@ services:
       DYNAMODB_ENDPOINT: http://dynamodb-local:8000
       HISTORY_TABLE: risk-monitor-history
       HOST: 0.0.0.0
-    command: ["npm", "run", "start", "-w", "@risk-monitor/mcp-history"]
+    command: ["node", "packages/mcp-history/dist/bin.js"]
     ports: ["8081:8081"]
 
   mock-webhook:
@@ -46,17 +49,25 @@ services:
     command: ["node", "packages/mock-webhook/dist/local-server.js"]
     ports: ["9000:9000"]
 
-  agent:
+  # Builds the agent image once (also used by mcp-history).
+  agent-image:
+    image: risk-monitor-agent:local
     build:
       context: .
       dockerfile: packages/agent/Dockerfile
-    depends_on: [mcp-history, mock-webhook]
+      platforms: ["linux/arm64"]
+    command: ["true"]
+    restart: "no"
+
+  agent:
+    image: risk-monitor-agent:local
+    depends_on:
+      agent-image: { condition: service_completed_successfully }
+      mcp-history: { condition: service_started }
+      mock-webhook: { condition: service_started }
     environment:
       AWS_REGION: ${AWS_REGION:-eu-west-2}
-      AWS_PROFILE: ${AWS_PROFILE:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-stub}
-      SCREEN_MODEL_ID: ${SCREEN_MODEL_ID:-}
-      REVIEW_MODEL_ID: ${REVIEW_MODEL_ID:-}
       EVENTS_MODE: local
       LOCAL_WEBHOOK_BASE_URL: http://mock-webhook:9000/webhook
       MCP_EMBEDDED: "false"
@@ -64,10 +75,11 @@ services:
       DYNAMODB_ENDPOINT: http://dynamodb-local:8000
       HISTORY_TABLE: risk-monitor-history
       RESULTS_TABLE: risk-monitor-results
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      # Stub mode: dummy creds satisfy DynamoDB Local. Bedrock mode: export real
+      # (e.g. `eval "$(aws configure export-credentials --format env)"`) before `docker compose up`.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local}
       AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-    volumes: ["${HOME}/.aws:/home/node/.aws:ro"]
     ports: ["8080:8080"]
 
   gateway:

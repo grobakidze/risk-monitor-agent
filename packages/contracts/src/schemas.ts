@@ -193,6 +193,8 @@ export const CustomerHistoryInputSchema = z.object({
   tenant_id: z.string(),
   customer_ids: z.array(z.string()).min(1).max(MAX_BATCH),
   lookback_days: z.number().int().min(1).max(365).default(90),
+  /** The current batch's ids: a batch must never count as its own history. */
+  exclude_transaction_ids: z.array(z.string()).max(1000).optional(),
 });
 export type CustomerHistoryInput = z.infer<typeof CustomerHistoryInputSchema>;
 
