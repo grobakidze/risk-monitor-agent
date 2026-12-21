@@ -223,10 +223,26 @@ const send = (res: ServerResponse, status: number, body: unknown) => {
   res.end(JSON.stringify(body));
 };
 
+/**
+ * The proxy holds real credentials, so another web page open in the same browser must not be able to drive it.
+ * Browsers mark cross-site requests with Sec-Fetch-Site; POSTs must also be JSON, which a cross-site page can
+ * only send after a CORS preflight that this server never approves.
+ */
+export const rejectCrossSite = (req: IncomingMessage): HttpError | undefined => {
+  const site = req.headers["sec-fetch-site"];
+  if (site === "cross-site" || site === "same-site") return new HttpError(403, "cross-site requests are not allowed");
+  if (req.method === "POST" && !String(req.headers["content-type"] ?? "").startsWith("application/json")) {
+    return new HttpError(415, "content-type must be application/json");
+  }
+  return undefined;
+};
+
 export const createApi = (targets: Record<TargetId, Target>): Connect.NextHandleFunction => async (req, res, next) => {
   const url = new URL(req.url ?? "/", "http://console.local");
   if (!url.pathname.startsWith("/api/")) return next();
   try {
+    const rejected = rejectCrossSite(req);
+    if (rejected) throw rejected;
     if (url.pathname === "/api/targets" && req.method === "GET") {
       return send(res, 200, { targets: await Promise.all(Object.values(targets).map((t) => t.info())) });
     }

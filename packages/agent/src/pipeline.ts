@@ -261,7 +261,7 @@ export const analyze = async (inv: AgentInvocation, deps: PipelineDeps): Promise
       const createdAt = new Date(t0).toISOString();
       await Promise.all([
         deps.persistence.saveRun({ response, createdAt, auditSeed: selection?.seed ?? null }),
-        deps.persistence.saveHistory(tenant.tenant_id, inv.run_id, batch, new Map(final.map((v) => [v.transaction_id, v.risk_level]))),
+        deps.persistence.saveHistory(tenant.tenant_id, inv.run_id, historySafe(batch, final, signals), new Map(final.map((v) => [v.transaction_id, v.risk_level]))),
       ]).catch((e) => log.error("persistence_failed", { error: (e as Error).message }));
     }
 
@@ -305,4 +305,16 @@ export const analyze = async (inv: AgentInvocation, deps: PipelineDeps): Promise
   } finally {
     clearTimeout(cutTimer);
   }
+};
+
+/**
+ * Transactions that carried instruction-like text or were blocked by the guardrail are not added to history:
+ * stored merchant names come back to the model later, outside the guardrail's guard content.
+ */
+export const historySafe = (batch: Transaction[], verdicts: Verdict[], signals: Signal[]): Transaction[] => {
+  const unsafe = new Set([
+    ...verdicts.filter((v) => v.blocked_input).map((v) => v.transaction_id),
+    ...signals.filter((s) => s.name === "instruction_text").map((s) => s.transaction_id),
+  ]);
+  return batch.filter((t) => !unsafe.has(t.transaction_id));
 };

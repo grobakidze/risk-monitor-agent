@@ -39,6 +39,8 @@ export interface InfraConfig {
   /** false = walking skeleton only (runtime + endpoints + role). */
   fullStack: boolean;
   tracing: boolean;
+  /** Deploy the Function URL fallback front door (public URL, no API Gateway throttling). Off by default. */
+  functionUrl: boolean;
   /** true = inline Lambda stubs instead of bundling packages/api + packages/mock-webhook. */
   stubHandlers: boolean;
   /** How the agent reaches customer history on AWS: AgentCore Gateway (default) or the embedded MCP server. */
@@ -125,6 +127,7 @@ export function loadConfig(node: Node): InfraConfig {
     agentImage,
     fullStack: ctxBool(node, "fullStack", true),
     tracing: ctxBool(node, "tracing", false),
+    functionUrl: ctxBool(node, "functionUrl", false),
     stubHandlers: ctxBool(node, "stubHandlers", false),
     historyMode,
     // Single source of truth: config/defaults.json (context can override for experiments).

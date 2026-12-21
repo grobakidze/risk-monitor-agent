@@ -11,6 +11,9 @@ import { defaultAnalyzeHandler } from "./env.js";
 import { errorResult, type HttpResult } from "./errors.js";
 import { bearerToken, decodeBody, header, newRequestId } from "./http-util.js";
 
+/** The OAuth scope API Gateway's Cognito authorizer requires on POST /v1/analyze (infra: risk-monitor/analyze). */
+export const ANALYZE_SCOPE = "risk-monitor/analyze";
+
 /** The bit of CognitoJwtVerifier we use (mockable). */
 export interface AccessTokenVerifier {
   verify(token: string): Promise<Record<string, unknown>>;
@@ -25,7 +28,8 @@ export const verifierFromEnv = (env: Record<string, string | undefined> = proces
   // Access tokens carry `client_id` (no `aud`). Console (user) clients are accepted too; their tenant
   // comes from the group claim (caller.ts).
   const clientIds = [...new Set([...machine, ...parseCsvSet(env[API_ENV.CONSOLE_CLIENT_IDS])])];
-  return CognitoJwtVerifier.create({ userPoolId, tokenUse: "access", clientId: clientIds });
+  // Same scope API Gateway's authorizer requires, so both front doors accept exactly the same tokens.
+  return CognitoJwtVerifier.create({ userPoolId, tokenUse: "access", clientId: clientIds, scope: ANALYZE_SCOPE });
 };
 
 export const createFunctionUrlHandler = (

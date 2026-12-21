@@ -305,21 +305,25 @@ export class RiskMonitorStack extends Stack {
       environment: adapterEnv(apiBudgetMs),
     });
 
-    // Fallback front door: Function URL (no 29s API GW cap; Lambda max is 15 min, we use 120s).
-    const fallback = createHandler(this, "FunctionUrlFn", {
-      entry: HANDLER_ENTRIES.functionUrl,
-      stub: cfg.stubHandlers,
-      description: "POST /v1/analyze fallback (Function URL, JWT verified in code)",
-      timeout: Duration.seconds(120),
-      environment: adapterEnv(110_000),
-    });
-    const fallbackUrl = fallback.addFunctionUrl({
-      // Auth NONE at the URL; the handler verifies the Cognito access token (aws-jwt-verify).
+    // Optional fallback front door (-c functionUrl=true): a Function URL without the 29s API GW cap (120s here).
+    // Off by default: it is a public URL outside API Gateway throttling, so one caller could hold the account's
+    // small Lambda concurrency pool with long runs. The handler verifies the Cognito token and scope in code.
+    const fallback = cfg.functionUrl
+      ? createHandler(this, "FunctionUrlFn", {
+          entry: HANDLER_ENTRIES.functionUrl,
+          stub: cfg.stubHandlers,
+          description: "POST /v1/analyze fallback (Function URL, JWT verified in code)",
+          timeout: Duration.seconds(120),
+          environment: adapterEnv(110_000),
+        })
+      : undefined;
+    const fallbackUrl = fallback?.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.NONE,
       invokeMode: lambda.InvokeMode.BUFFERED,
     });
+    const apiHandlers = fallback ? [adapter, fallback] : [adapter];
 
-    for (const fn of [adapter, fallback]) {
+    for (const fn of apiHandlers) {
       // Invoke the runtime only through its two named endpoints. AWS does not document whether IAM evaluates
       // the runtime ARN, the endpoint ARN or both when a qualifier is passed, so both are listed.
       fn.addToRolePolicy(
@@ -404,7 +408,7 @@ export class RiskMonitorStack extends Stack {
       api,
       analyzePath: "/v1/analyze",
       tenants: cfg.tenants,
-      apiHandlers: [adapter, fallback],
+      apiHandlers,
       assetDir: path.join(REPO_ROOT, "packages", "console", "dist"),
     });
 
@@ -518,7 +522,7 @@ export class RiskMonitorStack extends Stack {
 
     /* ---------------- Outputs ---------------- */
     new CfnOutput(this, "ApiUrl", { value: api.urlForPath("/v1/analyze") });
-    new CfnOutput(this, "FunctionUrl", { value: fallbackUrl.url });
+    if (fallbackUrl) new CfnOutput(this, "FunctionUrl", { value: fallbackUrl.url });
     new CfnOutput(this, "TokenEndpoint", { value: tokenEndpoint });
     new CfnOutput(this, "UserPoolId", { value: userPool.userPoolId });
     new CfnOutput(this, "MockReceiverUrl", { value: receiverUrl.url });

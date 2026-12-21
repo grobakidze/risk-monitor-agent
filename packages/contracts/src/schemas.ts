@@ -22,9 +22,13 @@ const cleanText = (max: number) =>
     .max(max)
     .transform((s) => s.replace(/[\u0000-\u001F\u007F]/g, " "));
 
+/** Ids are interpolated into prompts: a closed character set keeps them from carrying instructions. */
+export const ID_PATTERN = /^[A-Za-z0-9_.:@-]{1,64}$/;
+const idString = () => z.string().regex(ID_PATTERN, "ids may contain only letters, digits and _ . : @ -");
+
 export const TransactionSchema = z.object({
-  transaction_id: z.string().min(1).max(64),
-  customer_id: z.string().min(1).max(64),
+  transaction_id: idString(),
+  customer_id: idString(),
   amount: z.number().positive().finite(),
   currency: z.string().length(3).toUpperCase().default("GBP"),
   merchant: cleanText(MAX_MERCHANT_LENGTH),

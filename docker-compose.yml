@@ -13,7 +13,7 @@ services:
   dynamodb-local:
     image: amazon/dynamodb-local:latest
     command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
 
   # Creates the local tables, then seeds demo customer history.
   init-db:
@@ -44,12 +44,12 @@ services:
       HOST: 0.0.0.0
       PORT: "8081"   # the shared image defaults PORT=8080 for the agent
     command: ["node", "packages/mcp-history/dist/bin.js"]
-    ports: ["8081:8081"]
+    ports: ["127.0.0.1:8081:8081"]
 
   mock-webhook:
     <<: *node-base
     command: ["node", "packages/mock-webhook/dist/local-server.js"]
-    ports: ["9000:9000"]
+    ports: ["127.0.0.1:9000:9000"]
 
   # Builds the agent image once (also used by mcp-history). arm64 matches AgentCore; on x86 without
   # QEMU/binfmt, run with AGENT_PLATFORM=linux/amd64 (the image is platform-neutral Node).
@@ -83,7 +83,7 @@ services:
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local}
       AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
 
   gateway:
     <<: *node-base
@@ -95,4 +95,4 @@ services:
       TENANTS_FILE: /repo/config/tenants.local.json
       LOCAL_TOKENS: '{"dev-token-acme":"local-acme-client","dev-token-globex":"local-globex-client"}'
     command: ["node", "packages/api/dist/local-gateway.js"]
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]

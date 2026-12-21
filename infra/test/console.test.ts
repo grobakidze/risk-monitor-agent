@@ -114,11 +114,14 @@ describe("hosted console", () => {
   });
 
   it("adapter and fallback learn the console client id (group-based tenant) and the CORS origin", () => {
-    const fns = Object.values(
-      template.findResources("AWS::Lambda::Function", {
-        Properties: { Environment: { Variables: Match.objectLike({ INVOKE_MODE: "agentcore" }) } },
-      }),
-    );
+    const fnsIn = (t: typeof template) =>
+      Object.values(
+        t.findResources("AWS::Lambda::Function", {
+          Properties: { Environment: { Variables: Match.objectLike({ INVOKE_MODE: "agentcore" }) } },
+        }),
+      );
+    expect(fnsIn(template)).toHaveLength(1); // adapter only: the Function URL fallback is opt-in
+    const fns = fnsIn(synthApp({ functionUrl: true }).template);
     expect(fns).toHaveLength(2);
     for (const fn of fns) {
       const env = fn.Properties.Environment.Variables;

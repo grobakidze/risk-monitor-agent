@@ -16,6 +16,7 @@ import {
   type CustomerProfile,
 } from "@risk-monitor/contracts";
 import type { Logger } from "../telemetry.js";
+import { looksLikeInstruction } from "../signals.js";
 
 export interface HistoryClient {
   /** Throws on transport/server failure. */
@@ -174,7 +175,7 @@ export class HistoryService {
         const profiles = await this.client.getProfiles(this.tenantId, missing, {
           excludeTransactionIds: this.excludeTransactionIds,
         });
-        for (const p of profiles) if (this.batchCustomers.has(p.customer_id)) this.cache.set(p.customer_id, p);
+        for (const p of profiles) if (this.batchCustomers.has(p.customer_id)) this.cache.set(p.customer_id, redactProfile(p, this.log));
         this.log.info("history_fetched", { customers: missing.length, latency_ms: Date.now() - started });
       } catch (e) {
         this.available = false;
@@ -194,6 +195,19 @@ export class HistoryService {
     return new Map(list.map((p) => [p.customer_id, p]));
   }
 }
+
+export const REDACTED_MERCHANT = "[redacted: instruction-like text]";
+
+/**
+ * Stored history reaches the model outside the guardrail's guard content, so instruction-like merchant names
+ * from earlier batches are redacted here, before signals, prompts and tool results see them.
+ */
+export const redactProfile = (p: CustomerProfile, log?: Logger): CustomerProfile => {
+  const bad = p.known_merchants.filter(looksLikeInstruction);
+  if (!bad.length) return p;
+  log?.warn("history_merchants_redacted", { count: bad.length });
+  return { ...p, known_merchants: p.known_merchants.map((m) => (looksLikeInstruction(m) ? REDACTED_MERCHANT : m)) };
+};
 
 export const HistoryToolInputSchema = z.object({
   customer_ids: z.array(z.string()).min(1).max(25).describe("Customer ids from this batch"),

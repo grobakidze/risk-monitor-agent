@@ -39,8 +39,9 @@ describe("API Gateway", () => {
   });
 
   it("adapter and fallback can invoke only the runtime + its endpoints and read tenants", () => {
+    const { template: withUrl } = synthApp({ functionUrl: true });
     for (const prefix of ["AdapterFnServiceRole", "FunctionUrlFnServiceRole"]) {
-      const st = statementsForRole(template, prefix);
+      const st = statementsForRole(withUrl, prefix);
       const invoke = st.find((s) => actionsOf(s).includes("bedrock-agentcore:InvokeAgentRuntime"));
       expect(invoke, prefix).toBeDefined();
       const res = JSON.stringify(invoke!.Resource);
@@ -54,9 +55,15 @@ describe("API Gateway", () => {
     }
   });
 
-  it("Function URL fallback: auth NONE, 120s timeout, ARM64 Node 22", () => {
-    template.hasResourceProperties("AWS::Lambda::Url", { AuthType: "NONE" });
-    template.hasResourceProperties("AWS::Lambda::Function", {
+  it("Function URL fallback is off by default: only the webhook receiver has a URL", () => {
+    template.resourceCountIs("AWS::Lambda::Url", 1);
+    expect(Object.keys(template.findOutputs("FunctionUrl"))).toHaveLength(0);
+  });
+
+  it("Function URL fallback (-c functionUrl=true): auth NONE, 120s timeout, ARM64 Node 22", () => {
+    const { template: withUrl } = synthApp({ functionUrl: true });
+    withUrl.hasResourceProperties("AWS::Lambda::Url", { AuthType: "NONE" });
+    withUrl.hasResourceProperties("AWS::Lambda::Function", {
       Timeout: 120,
       Architectures: ["arm64"],
       Runtime: "nodejs22.x",
