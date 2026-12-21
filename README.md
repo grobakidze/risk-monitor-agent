@@ -8,7 +8,7 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | Releases and eval results | see [Release history](#release-history): what each runtime version scored, and what the gate blocked |
 | Console | React operator console with a local credential-holding proxy: [Console (UI)](#console-ui) |
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tests | 214 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 12 Playwright UI tests · real-LLM eval gate on 2 versioned sets (21 tuning + 12 held-out scenarios) |
+| Tests | 238 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 12 Playwright UI tests · real-LLM eval gate on 2 versioned sets (21 tuning + 12 held-out scenarios) |
 
 ---
 
@@ -64,7 +64,7 @@ Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 214 tests
+npm ci && npm run build && npm test          # 238 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -205,7 +205,7 @@ A prompt change moves through the system exactly as [Part 4 question 1](#1-shipp
 - **Held-out set.** A separate agent wrote `holdout@1.0.0` from the task description, the schemas and the demo history, with no access to the prompts or the tuning set. Two of its labels are judgement calls, and the scenario descriptions explain why: a normal-sized payment whose merchant text carries an injection is labelled *flag*, and a one-off £1,149 sofa purchase is labelled *clear*. When a held-out set has been used to tune a prompt, it becomes a tuning set and a fresh held-out version is cut.
 - **Lambda concurrency.** This account's total Lambda concurrency limit is 10, so reserved concurrency per function can't be set. API Gateway throttling and per-tenant Cognito clients still bound the load. In a normal account, the adapter would get reserved concurrency.
 - **Cleanup.** The registry tables are `RETAIN` (audit trail), so `cdk destroy` leaves them. Delete them by hand when tearing the demo down.
-- **Not built (by priority):** AgentCore Gateway in front of the MCP server, HMAC-signed webhooks, an async API (`202` + polling) for large batches, per-tenant scoped IAM credentials (session tags), and a hosted console with real user sign-in.
+- **Not built (by priority):** HMAC-signed webhooks, an async API (`202` + polling) for large batches, per-tenant scoped IAM credentials (session tags), and a hosted console with real user sign-in.
 
 ---
 
