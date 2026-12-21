@@ -52,6 +52,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # public logs: keep the account id out
       - run: npm ci
       - run: npm run build
       - name: cdk deploy (stable endpoint only)

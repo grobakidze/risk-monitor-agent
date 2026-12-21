@@ -53,8 +53,6 @@ jobs:
       contents: read
       id-token: write # OIDC -> AWS
     outputs:
-      api_url: ${{ steps.out.outputs.api_url }}
-      token_url: ${{ steps.out.outputs.token_url }}
       user_pool_id: ${{ steps.out.outputs.user_pool_id }}
       tenant_clients: ${{ steps.out.outputs.tenant_clients }}
       canary_version: ${{ steps.out.outputs.canary_version }}
@@ -67,6 +65,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # public logs: keep the account id out
       - run: npm ci
       - run: npm run build
       - name: cdk deploy (new runtime version -> canary)
@@ -81,8 +80,6 @@ jobs:
           o=infra/cdk-outputs.json
           j() { jq -r --arg s "$STACK" --arg k "$1" '.[$s][$k]' "$o"; }
           {
-            echo "api_url=$(j ApiUrl)"
-            echo "token_url=$(j TokenEndpoint)"
             echo "user_pool_id=$(j UserPoolId)"
             echo "tenant_clients=$(j TenantClients | jq -c .)"
             echo "canary_version=$(j CanaryVersion)"
@@ -98,8 +95,6 @@ jobs:
       contents: read
       id-token: write
     env:
-      EVAL_API_URL: ${{ needs.deploy-canary.outputs.api_url }}
-      EVAL_TOKEN_URL: ${{ needs.deploy-canary.outputs.token_url }}
       USER_POOL_ID: ${{ needs.deploy-canary.outputs.user_pool_id }}
       TENANT_CLIENTS: ${{ needs.deploy-canary.outputs.tenant_clients }}
     steps:
@@ -110,6 +105,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # public logs: keep the account id out
       - name: Fetch tenant client secrets (never stored in outputs or logs)
         run: |
           creds='[]'
@@ -127,10 +123,15 @@ jobs:
       - name: Fetch mock receiver URL and per-tenant webhook keys (masked)
         run: |
           # Read here, not passed as a job output, so the URL is masked before anything can print it.
-          url=$(aws cloudformation describe-stacks --stack-name "$STACK" \
-            --query "Stacks[0].Outputs[?OutputKey=='MockReceiverUrl'].OutputValue" --output text)
+          out() { aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          url=$(out MockReceiverUrl)
           echo "::add-mask::$url"
           echo "EVAL_RECEIVER_URL=$url" >> "$GITHUB_ENV"
+          # Read here too: the token URL holds the (masked) account id, and GitHub drops job outputs with masked values.
+          api=$(out ApiUrl)
+          echo "EVAL_API_URL=${api%/v1/analyze}" >> "$GITHUB_ENV" # the eval client appends /v1/analyze itself
+          echo "EVAL_TOKEN_URL=$(out TokenEndpoint)" >> "$GITHUB_ENV"
           keys=()
           for tenant in $(jq -r 'keys[]' <<<"$TENANT_CLIENTS"); do
             key=$(aws secretsmanager get-secret-value --secret-id "risk-monitor/webhook-key/$tenant" \
@@ -202,6 +203,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # public logs: keep the account id out
       - run: npm ci
       - run: npm run build
       - name: cdk deploy (stable endpoint -> canary version; image already in ECR, no new runtime version)
