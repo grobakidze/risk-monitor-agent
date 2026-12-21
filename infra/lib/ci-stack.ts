@@ -91,10 +91,20 @@ export class CiStack extends Stack {
         resources: [`arn:${Aws.PARTITION}:cognito-idp:${Aws.REGION}:${Aws.ACCOUNT_ID}:userpool/*`],
       }),
     );
+    this.deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: "ReadDemoWebhookKeys",
+        actions: ["secretsmanager:GetSecretValue"],
+        // The eval gate reads the mock receiver with each tenant's webhook key.
+        resources: [
+          `arn:${Aws.PARTITION}:secretsmanager:${Aws.REGION}:${Aws.ACCOUNT_ID}:secret:risk-monitor/webhook-key/*`,
+        ],
+      }),
+    );
 
     new CfnOutput(this, "DeployRoleArn", {
       value: this.deployRole.roleArn,
-      description: "Set as GitHub repo variable AWS_DEPLOY_ROLE_ARN",
+      description: "Set as GitHub repo secret AWS_DEPLOY_ROLE_ARN",
     });
   }
 }

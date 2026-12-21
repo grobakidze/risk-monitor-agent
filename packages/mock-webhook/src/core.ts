@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { RiskDetectedEventSchema } from "@risk-monitor/contracts";
 import type { ReceiverStore } from "./store.js";
 
@@ -37,13 +38,28 @@ const unwrap = (body: unknown): unknown => {
   return body;
 };
 
+/** Resolves a tenant's expected x-api-key. When provided, every tenant route requires it. */
+export type KeyResolver = (tenantId: string) => Promise<string | undefined>;
+
+const sameKey = (provided: string | undefined, expected: string | undefined) => {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+
 export const handleWebhookRequest = async (
   req: WebhookRequest,
   store: ReceiverStore,
   log: (line: string) => void = console.log,
   now: () => Date = () => new Date(),
+  keyFor?: KeyResolver,
 ): Promise<WebhookResponse> => {
   const segments = req.path.split("/").filter(Boolean);
+  // Deployed receiver: the tenant's key (the same secret its EventBridge Connection sends) is required
+  // to deliver to, or read from, that tenant's inbox. Unknown tenant and wrong key look identical.
+  const authorized = async (tenantId: string) =>
+    !keyFor || sameKey(header(req.headers, "x-api-key"), await keyFor(tenantId));
 
   if (req.method === "GET" && req.path === "/healthz") return json(200, { status: "ok" });
 
@@ -52,6 +68,7 @@ export const handleWebhookRequest = async (
     if (req.method !== "POST") return json(405, { error: "method not allowed" });
     const tenantId = segments[1]!;
     if (!TENANT_RE.test(tenantId)) return json(400, { error: "invalid tenant_id in path" });
+    if (!(await authorized(tenantId))) return json(401, { error: "unauthorized" });
 
     let parsedJson: unknown;
     try {
@@ -91,11 +108,13 @@ export const handleWebhookRequest = async (
     if (req.method === "GET") {
       const tenantId = req.query.get("tenant_id");
       if (!tenantId || !TENANT_RE.test(tenantId)) return json(400, { error: "tenant_id query parameter is required" });
+      if (!(await authorized(tenantId))) return json(401, { error: "unauthorized" });
       const events = await store.list(tenantId);
       events.sort((a, b) => a.received_at.localeCompare(b.received_at));
       return json(200, { tenant_id: tenantId, count: events.length, events });
     }
     if (req.method === "DELETE") {
+      if (keyFor) return json(405, { error: "reset is disabled on the deployed receiver" });
       if (!store.reset) return json(405, { error: "reset is not supported by this store" });
       await store.reset();
       return json(200, { status: "reset" });

@@ -55,6 +55,8 @@ export const ALARMED_METRICS = ["EventPublishFailed", "ScreenerMiss", "Degraded"
 const RESOURCE_SERVER_ID = "risk-monitor";
 const ANALYZE_SCOPE = "analyze";
 export const REQUIRED_SCOPE = `${RESOURCE_SERVER_ID}/${ANALYZE_SCOPE}`;
+/** Per-tenant webhook keys live at `${WEBHOOK_KEY_SECRET_PREFIX}<tenant_id>`; the CI role may read them for evals. */
+export const WEBHOOK_KEY_SECRET_PREFIX = "risk-monitor/webhook-key/";
 
 export class RiskMonitorStack extends Stack {
   readonly agent: AgentRuntime;
@@ -380,6 +382,22 @@ export class RiskMonitorStack extends Stack {
         },
       );
 
+    /* ---------------- Per-tenant webhook keys ---------------- */
+    // One secret per tenant: the EventBridge Connection sends it as x-api-key and the receiver checks it.
+    // Stable names (risk-monitor/webhook-key/<tenant>) so the CI eval can read them without stack outputs.
+    const webhookKeys = new Map<string, secretsmanager.Secret>();
+    for (const { tenant } of clients) {
+      webhookKeys.set(
+        tenant.tenant_id,
+        new secretsmanager.Secret(this, `WebhookKey${pascal(tenant.tenant_id)}`, {
+          secretName: `${WEBHOOK_KEY_SECRET_PREFIX}${tenant.tenant_id}`,
+          description: `x-api-key sent to ${tenant.tenant_id}'s webhook`,
+          generateSecretString: { passwordLength: 40, excludePunctuation: true },
+          removalPolicy: RemovalPolicy.DESTROY,
+        }),
+      );
+    }
+
     /* ---------------- Mock webhook receiver ---------------- */
     const receiver = createHandler(this, "MockReceiverFn", {
       entry: HANDLER_ENTRIES.mockWebhook,
@@ -387,19 +405,22 @@ export class RiskMonitorStack extends Stack {
       description: "Mock tenant webhook receiver (POST stores, GET ?tenant_id= lists)",
       timeout: Duration.seconds(10),
       memorySize: 256,
-      environment: { RECEIVED_TABLE: d.received.tableName },
+      environment: {
+        RECEIVED_TABLE: d.received.tableName,
+        // Every tenant route requires that tenant's key (deliveries from EventBridge and eval reads).
+        WEBHOOK_KEY_SECRETS: Stack.of(this).toJsonString(
+          Object.fromEntries([...webhookKeys].map(([t, s]) => [t, s.secretArn])),
+        ),
+      },
     });
     d.received.grantReadWriteData(receiver);
+    for (const s of webhookKeys.values()) s.grantRead(receiver);
     const receiverUrl = receiver.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE });
 
     /* ---------------- EventBridge: per-tenant connection / destination / rule ---------------- */
     for (const { tenant } of clients) {
       const n = pascal(tenant.tenant_id);
-      const apiKey = new secretsmanager.Secret(this, `WebhookKey${n}`, {
-        description: `x-api-key sent to ${tenant.tenant_id}'s webhook`,
-        generateSecretString: { passwordLength: 40, excludePunctuation: true },
-        removalPolicy: RemovalPolicy.DESTROY,
-      });
+      const apiKey = webhookKeys.get(tenant.tenant_id)!;
       const connection = new events.Connection(this, `WebhookConnection${n}`, {
         description: `Webhook auth for ${tenant.tenant_id}`,
         authorization: events.Authorization.apiKey("x-api-key", SecretValue.secretsManager(apiKey.secretArn)),

@@ -141,3 +141,21 @@ describe("tables", () => {
     });
   });
 });
+
+describe("mock webhook receiver auth", () => {
+  const { template } = synthApp();
+  const tenants = loadTenants().map((t) => t.tenant_id);
+
+  it("one named webhook key secret per tenant, shared by the Connection and the receiver", () => {
+    for (const t of tenants) {
+      template.hasResourceProperties("AWS::SecretsManager::Secret", {
+        Name: `risk-monitor/webhook-key/${t}`,
+      });
+    }
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      Environment: { Variables: Match.objectLike({ WEBHOOK_KEY_SECRETS: Match.anyValue() }) },
+    });
+    const st = statementsForRole(template, "MockReceiverFn");
+    expect(st.some((s) => actionsOf(s).includes("secretsmanager:GetSecretValue"))).toBe(true);
+  });
+});

@@ -26,15 +26,22 @@ describe("RiskMonitorCiStack", () => {
     });
   });
 
-  it("can only assume the CDK bootstrap roles (plus two read-only calls)", () => {
+  it("can only assume the CDK bootstrap roles (plus three read-only calls)", () => {
     const policies = template.findResources("AWS::IAM::Policy");
     const statements = Object.values(policies).flatMap((p) => p.Properties.PolicyDocument.Statement);
     const actions = statements.flatMap((s: { Action: string | string[] }) =>
       Array.isArray(s.Action) ? s.Action : [s.Action],
     );
     expect(new Set(actions)).toEqual(
-      new Set(["sts:AssumeRole", "sts:TagSession", "cloudformation:DescribeStacks", "cognito-idp:DescribeUserPoolClient"]),
+      new Set([
+        "sts:AssumeRole",
+        "sts:TagSession",
+        "cloudformation:DescribeStacks",
+        "cognito-idp:DescribeUserPoolClient",
+        "secretsmanager:GetSecretValue",
+      ]),
     );
+    expect(JSON.stringify(statements)).toContain("secret:risk-monitor/webhook-key/*");
     expect(JSON.stringify(statements)).toContain("cdk-hnb659fds-deploy-role-");
   });
 

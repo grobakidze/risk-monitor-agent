@@ -36,6 +36,8 @@ export interface EvalOptions {
   api: string;
   tokens: TokenProvider;
   receiver?: string;
+  /** Per-tenant x-api-key for reading the deployed receiver (it requires the tenant's webhook key). */
+  receiverKeys?: Record<string, string>;
   thresholds: Thresholds;
   out: string;
   filter?: string;
@@ -49,7 +51,7 @@ export interface EvalOptions {
 }
 
 const USAGE = `Usage: npm run eval -- --api <baseUrl> (--token <tenant>=<bearer> ... | --token-url <url> --client <tenant>=<id>:<secret> ...)
-  [--receiver <mock receiver base url>] [--thresholds <json|file>] [--out <dir>] [--filter <tag|scenario id>]
+  [--receiver <mock receiver base url>] [--receiver-key <tenant>=<x-api-key> ...] [--thresholds <json|file>] [--out <dir>] [--filter <tag|scenario id>]
   [--concurrency <n>] [--scenarios <file>] [--tenants <tenants.json>] [--webhook-wait <seconds>] [--scope <scope>]
   [--channel stable|canary]   test a specific release ring (eval gate uses canary)`;
 
@@ -63,6 +65,7 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
       client: { type: "string", multiple: true },
       scope: { type: "string", default: "risk-monitor/analyze" },
       receiver: { type: "string" },
+      "receiver-key": { type: "string", multiple: true },
       thresholds: { type: "string" },
       out: { type: "string", default: "reports" },
       filter: { type: "string" },
@@ -108,6 +111,7 @@ export const parseCli = async (argv: string[]): Promise<EvalOptions> => {
     api: values.api.replace(/\/+$/, ""),
     tokens,
     ...(values.receiver ? { receiver: values.receiver.replace(/\/+$/, "") } : {}),
+    ...(values["receiver-key"]?.length ? { receiverKeys: Object.fromEntries(values["receiver-key"].map(splitPair)) } : {}),
     thresholds,
     out: values.out!,
     ...(values.filter ? { filter: values.filter } : {}),
@@ -162,10 +166,14 @@ export const fetchReceived = async (
   receiver: string,
   tenants: string[],
   fetchImpl: typeof fetch = fetch,
+  receiverKeys?: Record<string, string>,
 ): Promise<Record<string, ReceivedEvent[]>> => {
   const out: Record<string, ReceivedEvent[]> = {};
   for (const t of tenants) {
-    const res = await fetchImpl(`${receiver}/received?tenant_id=${encodeURIComponent(t)}`);
+    const key = receiverKeys?.[t];
+    const res = await fetchImpl(`${receiver}/received?tenant_id=${encodeURIComponent(t)}`, {
+      ...(key ? { headers: { "x-api-key": key } } : {}),
+    });
     if (!res.ok) throw new Error(`receiver returned ${res.status} for ${t}`);
     out[t] = ((await res.json()) as { events?: ReceivedEvent[] }).events ?? [];
   }
@@ -191,7 +199,7 @@ export const runEval = async (opts: EvalOptions, fetchImpl: typeof fetch = fetch
     const tenants = [...new Set([...Object.keys(opts.notifyThresholds), ...scenarios.map((s) => s.tenant)])];
     const deadline = Date.now() + opts.webhookWaitMs;
     for (;;) {
-      received = await fetchReceived(opts.receiver, tenants, fetchImpl);
+      received = await fetchReceived(opts.receiver, tenants, fetchImpl, opts.receiverKeys);
       const check = checkWebhooks(runs, opts.notifyThresholds, received);
       if (check.missing.length === 0 || Date.now() >= deadline) break;
       console.error(`  waiting for ${check.missing.length} webhook(s)...`);
