@@ -6,6 +6,9 @@ export type Env = Record<string, string | undefined>;
 
 export type LlmProvider = "bedrock" | "stub";
 export type EventsMode = "eventbridge" | "local" | "disabled";
+/** Where customer history comes from: AgentCore Gateway (AWS default), in-process MCP server, MCP URL, or nothing. */
+export type HistoryMode = "gateway" | "embedded" | "url" | "none";
+const HISTORY_MODES: readonly HistoryMode[] = ["gateway", "embedded", "url", "none"];
 
 /** Everything the agent reads from the environment, resolved once at startup. */
 export interface RuntimeSettings {
@@ -22,6 +25,8 @@ export interface RuntimeSettings {
   dynamodbEndpoint: string | undefined;
   mcpHistoryUrl: string | undefined;
   mcpEmbedded: boolean;
+  historyMode: HistoryMode;
+  historyGatewayUrl: string | undefined;
   promptsDir: string;
   logLevel: string;
 }
@@ -49,6 +54,12 @@ export const loadSettings = (env: Env = process.env): RuntimeSettings => {
   const events = (env[AGENT_ENV.EVENTS_MODE] ?? "disabled").toLowerCase();
   if (!["eventbridge", "local", "disabled"].includes(events)) throw new Error(`EVENTS_MODE invalid: ${events}`);
   const gid = env[AGENT_ENV.GUARDRAIL_ID];
+  const mcpHistoryUrl = env[AGENT_ENV.MCP_HISTORY_URL] || undefined;
+  const mcpEmbedded = bool(env[AGENT_ENV.MCP_EMBEDDED]) ?? false;
+  const historyGatewayUrl = env[AGENT_ENV.HISTORY_GATEWAY_URL] || undefined;
+  const historyMode = resolveHistoryMode(env[AGENT_ENV.HISTORY_MODE], { mcpHistoryUrl, mcpEmbedded });
+  if (historyMode === "gateway" && !historyGatewayUrl) throw new Error("HISTORY_GATEWAY_URL is required when HISTORY_MODE=gateway");
+  if (historyMode === "url" && !mcpHistoryUrl) throw new Error("MCP_HISTORY_URL is required when HISTORY_MODE=url");
   return {
     config: loadConfig(env),
     port: Number(env[AGENT_ENV.PORT] ?? 8080),
@@ -61,11 +72,27 @@ export const loadSettings = (env: Env = process.env): RuntimeSettings => {
     resultsTable: env[AGENT_ENV.RESULTS_TABLE] || undefined,
     historyTable: env[AGENT_ENV.HISTORY_TABLE] || undefined,
     dynamodbEndpoint: env[AGENT_ENV.DYNAMODB_ENDPOINT] || undefined,
-    mcpHistoryUrl: env[AGENT_ENV.MCP_HISTORY_URL] || undefined,
-    mcpEmbedded: bool(env[AGENT_ENV.MCP_EMBEDDED]) ?? false,
+    mcpHistoryUrl,
+    mcpEmbedded,
+    historyMode,
+    historyGatewayUrl,
     promptsDir: env[AGENT_ENV.PROMPTS_DIR] ?? "/app/prompts",
     logLevel: env[AGENT_ENV.LOG_LEVEL] ?? "info",
   };
+};
+
+/** Explicit HISTORY_MODE wins; otherwise the legacy flags decide (MCP_HISTORY_URL, then MCP_EMBEDDED). */
+export const resolveHistoryMode = (
+  raw: string | undefined,
+  legacy: { mcpHistoryUrl: string | undefined; mcpEmbedded: boolean },
+): HistoryMode => {
+  if (raw) {
+    const m = raw.toLowerCase() as HistoryMode;
+    if (!HISTORY_MODES.includes(m)) throw new Error(`HISTORY_MODE must be ${HISTORY_MODES.join("|")}, got ${raw}`);
+    return m;
+  }
+  if (legacy.mcpHistoryUrl) return "url";
+  return legacy.mcpEmbedded ? "embedded" : "none";
 };
 
 /** Strips a leading `---\n...\n---` YAML front-matter block. */

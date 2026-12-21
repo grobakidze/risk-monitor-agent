@@ -28,9 +28,13 @@
     "@aws-sdk/client-eventbridge": "^3.1194.0",
     "@aws-sdk/client-dynamodb": "^3.1194.0",
     "@aws-sdk/lib-dynamodb": "^3.1194.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@aws-sdk/credential-provider-node": "^3.973.2",
+    "@smithy/signature-v4": "^5.7.6",
+    "@smithy/types": "^4.21.0"
   },
   "devDependencies": {
-    "aws-sdk-client-mock": "^4.1.0"
+    "aws-sdk-client-mock": "^4.1.0",
+    "@modelcontextprotocol/server": "^2.6.0"
   }
 }

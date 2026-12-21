@@ -6,57 +6,13 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer, createMcpHandler, type McpHttpHandler } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import {
-  CustomerHistoryInputSchema,
-  CustomerHistoryOutputSchema,
-  HISTORY_TOOL_NAME,
-  PORTS,
-  type CustomerHistoryInput,
-  type CustomerHistoryOutput,
-} from "@risk-monitor/contracts";
-import { computeProfile } from "./profile.js";
-import type { HistoryRepository } from "./repo.js";
+import { CustomerHistoryOutputSchema, HISTORY_TOOL_NAME, PORTS } from "@risk-monitor/contracts";
+import { getCustomerHistory, HistoryToolServerInputSchema, type HistoryServiceOptions } from "./service.js";
+
+// Re-exported for existing importers of this module.
+export * from "./service.js";
 
 export const MCP_PATH = "/mcp";
-
-/**
- * Contract input plus an optional, backward-compatible `exclude_transaction_ids`: the agent passes the current
- * batch's ids so re-analysed transactions (e.g. repeated eval runs) never count as their own history.
- * [Request to lead] fold this optional field into CustomerHistoryInputSchema.
- */
-export const HistoryToolServerInputSchema = CustomerHistoryInputSchema.extend({
-  exclude_transaction_ids: z.array(z.string()).max(100).optional(),
-});
-export type HistoryToolServerInput = z.infer<typeof HistoryToolServerInputSchema>;
-
-export interface HistoryServiceOptions {
-  repo: HistoryRepository;
-  /** Clock override for tests. */
-  now?: () => Date;
-}
-
-/** Pure service function behind the MCP tool (also unit-testable without MCP). */
-export const getCustomerHistory = async (
-  input: CustomerHistoryInput & { exclude_transaction_ids?: string[] | undefined },
-  { repo, now = () => new Date() }: HistoryServiceOptions,
-): Promise<CustomerHistoryOutput> => {
-  const to = now();
-  const from = new Date(to.getTime() - input.lookback_days * 86_400_000);
-  const ids = [...new Set(input.customer_ids)];
-  const exclude = new Set(input.exclude_transaction_ids ?? []);
-  const customers = await Promise.all(
-    ids.map(async (id) =>
-      computeProfile(
-        id,
-        (await repo.listForCustomer(input.tenant_id, id, from.toISOString(), to.toISOString())).filter(
-          (r) => !exclude.has(r.transaction_id),
-        ),
-      ),
-    ),
-  );
-  return { customers };
-};
 
 export const createHistoryMcpServer = (opts: HistoryServiceOptions): McpServer => {
   const server = new McpServer({ name: "risk-monitor-mcp-history", version: "1.0.0" });

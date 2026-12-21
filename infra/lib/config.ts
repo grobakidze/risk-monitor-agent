@@ -41,6 +41,8 @@ export interface InfraConfig {
   tracing: boolean;
   /** true = inline Lambda stubs instead of bundling packages/api + packages/mock-webhook. */
   stubHandlers: boolean;
+  /** How the agent reaches customer history on AWS: AgentCore Gateway (default) or the embedded MCP server. */
+  historyMode: "gateway" | "embedded";
   screenModelId: string;
   reviewModelId: string;
   apiTimeoutMs: number;
@@ -111,6 +113,10 @@ export function loadConfig(node: Node): InfraConfig {
   if (agentImage !== "skeleton" && agentImage !== "agent") {
     throw new Error(`Context 'agentImage' must be skeleton|agent, got '${agentImage}'`);
   }
+  const historyMode = ctxString(node, "historyMode", "gateway");
+  if (historyMode !== "gateway" && historyMode !== "embedded") {
+    throw new Error(`Context 'historyMode' must be gateway|embedded, got '${historyMode}'`);
+  }
   const apiTimeoutMs = Number(ctxString(node, "apiTimeoutMs", "29000"));
   if (!Number.isInteger(apiTimeoutMs) || apiTimeoutMs < 1000 || apiTimeoutMs > 300_000) {
     throw new Error(`Context 'apiTimeoutMs' must be an integer in [1000, 300000], got '${apiTimeoutMs}'`);
@@ -120,6 +126,7 @@ export function loadConfig(node: Node): InfraConfig {
     fullStack: ctxBool(node, "fullStack", true),
     tracing: ctxBool(node, "tracing", false),
     stubHandlers: ctxBool(node, "stubHandlers", false),
+    historyMode,
     // Single source of truth: config/defaults.json (context can override for experiments).
     screenModelId: ctxString(node, "screenModelId", appDefaults().models.screen.model_id)!,
     reviewModelId: ctxString(node, "reviewModelId", appDefaults().models.review.model_id)!,

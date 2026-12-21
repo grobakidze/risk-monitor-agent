@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { tool } from "@strands-agents/sdk";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { matchesTool } from "@risk-monitor/mcp-history";
 import {
   CustomerHistoryOutputSchema,
   HISTORY_TOOL_NAME,
@@ -43,21 +44,52 @@ export class NullHistoryClient implements HistoryClient {
   }
 }
 
-/** MCP v2 client over streamable HTTP. Connects lazily and reconnects after a failure. */
+type FetchLike = (url: string | URL, init?: RequestInit) => Promise<Response>;
+
+export interface McpHistoryClientOptions {
+  timeoutMs?: number;
+  /** Custom fetch, e.g. SigV4 signing for an IAM-authorized AgentCore Gateway. */
+  fetch?: FetchLike;
+}
+
+/**
+ * MCP v2 client over streamable HTTP. Connects lazily and reconnects after a failure.
+ * Works against the embedded/compose MCP server and against AgentCore Gateway, which exposes the tool as
+ * `${target}___get_customer_history`: the actual name is resolved once per connection via tools/list.
+ */
 export class McpHistoryClient implements HistoryClient {
   private client: Client | undefined;
+  private toolName: string | undefined;
   private connecting: Promise<Client> | undefined;
+  private readonly timeoutMs: number;
+  private readonly fetchImpl: FetchLike | undefined;
 
   constructor(
     private readonly url: string,
-    private readonly timeoutMs = 4000,
-  ) {}
+    opts: McpHistoryClientOptions | number = {},
+  ) {
+    const o = typeof opts === "number" ? { timeoutMs: opts } : opts;
+    this.timeoutMs = o.timeoutMs ?? 4000;
+    this.fetchImpl = o.fetch;
+  }
 
   private async connect(): Promise<Client> {
     if (this.client) return this.client;
     this.connecting ??= (async () => {
       const c = new Client({ name: "risk-monitor-agent", version: "1.0.0" });
-      await c.connect(new StreamableHTTPClientTransport(new URL(this.url)));
+      await c.connect(
+        new StreamableHTTPClientTransport(new URL(this.url), this.fetchImpl ? { fetch: this.fetchImpl } : undefined),
+        { timeout: this.timeoutMs },
+      );
+      try {
+        const { tools } = await c.listTools(undefined, { timeout: this.timeoutMs });
+        const names = tools.map((t) => t.name);
+        this.toolName = names.includes(HISTORY_TOOL_NAME) ? HISTORY_TOOL_NAME : names.find((n) => matchesTool(n, HISTORY_TOOL_NAME));
+        if (!this.toolName) throw new Error(`history tool not offered by ${new URL(this.url).host}`);
+      } catch (e) {
+        await c.close().catch(() => undefined);
+        throw e;
+      }
       this.client = c;
       return c;
     })().finally(() => {
@@ -75,7 +107,7 @@ export class McpHistoryClient implements HistoryClient {
       const c = await this.connect();
       const res = await c.callTool(
         {
-          name: HISTORY_TOOL_NAME,
+          name: this.toolName ?? HISTORY_TOOL_NAME,
           arguments: {
             tenant_id: tenantId,
             customer_ids: customerIds,
@@ -86,10 +118,7 @@ export class McpHistoryClient implements HistoryClient {
         { timeout: this.timeoutMs },
       );
       if (res.isError) throw new Error("history tool returned an error result");
-      const data =
-        res.structuredContent ??
-        JSON.parse((res.content as { type: string; text?: string }[]).find((b) => b.type === "text")?.text ?? "{}");
-      return CustomerHistoryOutputSchema.parse(data).customers;
+      return CustomerHistoryOutputSchema.parse(toolResultData(res)).customers;
     } catch (e) {
       // Drop the connection so the next call reconnects.
       const old = this.client;
@@ -104,6 +133,17 @@ export class McpHistoryClient implements HistoryClient {
     this.client = undefined;
   }
 }
+
+/**
+ * Tool result payload: `structuredContent` (MCP server with outputSchema) or the JSON in the first text block
+ * (how AgentCore Gateway returns a Lambda target's JSON result). [VERIFY] whether the gateway also sets
+ * structuredContent for Lambda targets; both shapes are accepted.
+ */
+export const toolResultData = (res: { structuredContent?: unknown; content?: unknown }): unknown => {
+  if (res.structuredContent && typeof res.structuredContent === "object") return res.structuredContent;
+  const text = (res.content as { type: string; text?: string }[] | undefined)?.find((b) => b.type === "text")?.text;
+  return JSON.parse(text ?? "{}");
+};
 
 /**
  * Per-request history access: tenant-bound, batch-restricted, cached, fail-soft.
@@ -129,15 +169,18 @@ export class HistoryService {
     const ids = [...new Set(customerIds)].filter((id) => this.batchCustomers.has(id));
     const missing = ids.filter((id) => !this.cache.has(id));
     if (missing.length) {
+      const started = Date.now();
       try {
         const profiles = await this.client.getProfiles(this.tenantId, missing, {
           excludeTransactionIds: this.excludeTransactionIds,
         });
         for (const p of profiles) if (this.batchCustomers.has(p.customer_id)) this.cache.set(p.customer_id, p);
+        this.log.info("history_fetched", { customers: missing.length, latency_ms: Date.now() - started });
       } catch (e) {
         this.available = false;
         this.log.warn("history_unavailable", {
           error: (e as Error).message,
+          latency_ms: Date.now() - started,
           customers: missing.map((id) => hashCustomerId(this.tenantId, id)),
         });
       }
