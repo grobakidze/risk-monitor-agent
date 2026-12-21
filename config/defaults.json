@@ -1,7 +1,7 @@
 {
   "prompts": {
-    "screen": "1.0.0",
-    "review": "1.0.0"
+    "screen": "1.0.1",
+    "review": "1.0.1"
   },
   "models": {
     "screen": {
