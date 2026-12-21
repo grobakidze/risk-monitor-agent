@@ -5,10 +5,10 @@
   },
   "models": {
     "screen": {
-      "model_id": "amazon.nova-pro-v1:0"
+      "model_id": "amazon.nova-lite-v1:0"
     },
     "review": {
-      "model_id": "eu.anthropic.claude-sonnet-4-6"
+      "model_id": "amazon.nova-pro-v1:0"
     }
   },
   "review": {

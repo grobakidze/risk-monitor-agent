@@ -32,10 +32,9 @@ describe("AgentCore runtime execution role (least privilege)", () => {
   it("can invoke only the configured inference profiles / models", () => {
     const invoke = statements.filter((s) => actionsOf(s).includes("bedrock:InvokeModel"));
     const json = JSON.stringify(invoke);
-    // Models come from config/defaults.json: screen = in-region foundation model, review = EU profile.
+    // Models come from config/defaults.json: both stages are in-region Amazon Nova foundation models.
+    expect(json).toContain("foundation-model/amazon.nova-lite-v1:0");
     expect(json).toContain("foundation-model/amazon.nova-pro-v1:0");
-    expect(json).toContain("inference-profile/eu.anthropic.claude-sonnet-4-6");
-    expect(json).toContain("foundation-model/anthropic.claude-sonnet-4-6");
     expect(json).not.toMatch(/foundation-model\/\*/);
   });
 
@@ -66,8 +65,8 @@ describe("AgentCore runtime execution role (least privilege)", () => {
         LLM_PROVIDER: "bedrock",
         EVENTS_MODE: "eventbridge",
         MCP_EMBEDDED: "true",
-        SCREEN_MODEL_ID: "amazon.nova-pro-v1:0",
-        REVIEW_MODEL_ID: "eu.anthropic.claude-sonnet-4-6",
+        SCREEN_MODEL_ID: "amazon.nova-lite-v1:0",
+        REVIEW_MODEL_ID: "amazon.nova-pro-v1:0",
         EVENT_BUS_NAME: Match.anyValue(),
         RESULTS_TABLE: Match.anyValue(),
         HISTORY_TABLE: Match.anyValue(),
