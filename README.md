@@ -134,7 +134,7 @@ Then set the repo variable `AWS_REGION` and the repo secret `AWS_DEPLOY_ROLE_ARN
 |---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | PR, push | versioning guard, typecheck, unit tests (stub LLM), `cdk synth`, console Playwright tests |
 | [`deploy.yml`](.github/workflows/deploy.yml) | push to `main` | test → `cdk deploy` (new image → **new immutable runtime version** on `canary`) → **real-LLM eval gate against canary** → approval (environment `production`) → **promote**: commit `stable=N` to [`config/release.json`](config/release.json) and redeploy |
-| [`rollback.yml`](.github/workflows/rollback.yml) | manual, `version=N` | `stable=N`, deploy. No rebuild, takes seconds |
+| [`rollback.yml`](.github/workflows/rollback.yml) | manual, `version=N` | `stable=N`, deploy. No rebuild: about 4 minutes, almost all of it CloudFormation |
 
 **A prompt or config change takes this path:**
 1. Add a new prompt version (for example `prompts/screen/1.0.2.md`; published versions are never edited) and point `prompts.screen` in `config/defaults.json` at it.
@@ -181,7 +181,7 @@ packages/agent         Strands agent: signals, two stages, tools, policy gate, A
 packages/mcp-history   MCP server (streamable HTTP): get_customer_history; seed data
 packages/api           Lambda adapter (API Gateway + Function URL) and local gateway, one shared core
 packages/mock-webhook  Webhook receiver (local + Lambda), dedupes on event_id
-packages/evals         versioned eval sets (tuning 21, held-out 12), eval runner, registry publisher, versioning guard
+packages/evals         versioned eval sets (tuning 21, holdout@1.0.0 12, holdout@1.1.0 14), eval runner, registry publisher, versioning guard
 packages/console       React operator console (Vite) + local credential-holding proxy
 infra                  CDK app (RiskMonitorStack, RiskMonitorCiStack)
 prompts/, config/      Versioned prompts; model ids, thresholds, release pins
@@ -228,8 +228,8 @@ A prompt change moves through the system exactly as [Part 4 question 1](#1-shipp
 
 ### 2. The new version starts producing false positives. How do you roll back quickly?
 
-- **Detect it before customers do.** Each run emits the flag count per `PromptVersion`. Alarms fire on a spike in flag rate, on `ScreenerMiss` (the audit overturning clears), and on `Degraded`. The eval gate catches most regressions before promotion. That really happened here: when the review model became unavailable, the FP rate rose to 0.375 and the release was blocked.
-- **Roll back in seconds, with no rebuild.** Run `rollback.yml` with `version=N`. It commits `stable=N` to `config/release.json` and redeploys, which only moves the `stable` endpoint back to the previous immutable runtime version. Because the pin lives in git, the next deploy doesn't undo the rollback. This was learned the hard way: one deploy built from an older commit re-applied that commit's pin, so canary deploys now read the pin from `main` at deploy time. To contain the damage for a single tenant, move just that tenant back to the `stable` ring.
+- **Detect it before customers do.** Each run emits a `Flagged` count per `PromptVersion`. Alarms fire on `ScreenerMiss` (the audit overturning clears), `Degraded` and `EventPublishFailed`. A flag-rate alarm per prompt version (anomaly detection on `Flagged`) is the next one to add. The eval gate catches most regressions before promotion. That really happened here: when the review model became unavailable, the FP rate rose to 0.375 and the release was blocked.
+- **Roll back in minutes, with no rebuild.** Run `rollback.yml` with `version=N`. It commits `stable=N` to `config/release.json` and redeploys, which only moves the `stable` endpoint back to the previous immutable runtime version. Because the pin lives in git, the next deploy doesn't undo the rollback. This was learned the hard way: one deploy built from an older commit re-applied that commit's pin, so canary deploys now read the pin from `main` at deploy time. To contain the damage for a single tenant, move just that tenant back to the `stable` ring.
 - **Clean up and learn from it.** Webhooks carry `prompt_version` and `run_id`, so the risk team can bulk-dismiss alerts raised by the bad version. Each false positive becomes a new labelled scenario, so the gate catches that regression next time.
 
 ### 3. Two customers use the agent. How do you keep their data, webhook URLs and results separate?

@@ -21,6 +21,11 @@ env:
   STACK: RiskMonitorStack
   CDK_FLAGS: -c agentImage=agent -c fullStack=true -c canaryVersion=latest --require-approval never --no-notices
 
+# `shell: bash` runs steps with -eo pipefail, so `cdk deploy | sed` fails when cdk fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   rollback:
     runs-on: ubuntu-24.04-arm

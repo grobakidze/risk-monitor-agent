@@ -31,6 +31,11 @@ env:
   # Shared deploy flags. canaryVersion=latest: canary follows the runtime version this deploy creates.
   CDK_FLAGS: -c agentImage=agent -c fullStack=true -c canaryVersion=latest --require-approval never --no-notices
 
+# `shell: bash` runs steps with -eo pipefail, so `cdk deploy | sed` fails when cdk fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -156,7 +161,8 @@ jobs:
       - name: Real-LLM eval gate against canary
         run: |
           # Public path end to end (Cognito -> API Gateway -> adapter -> AgentCore canary endpoint).
-          # QA tenants may pin the ring per call; customer tenants cannot (allow_channel_override=false).
+          # Only tenants with allow_channel_override=true may pin the ring per call. Both demo tenants
+          # allow it so the gate can reach canary; a real customer tenant would set it to false.
           clients=()
           while IFS= read -r c; do clients+=(--client "$c"); done < <(
             jq -r '.[] | "\(.tenant_id)=\(.client_id):\(.client_secret)"' "$EVAL_CLIENTS_FILE")
