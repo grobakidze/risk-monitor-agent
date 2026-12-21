@@ -8,7 +8,7 @@ An AI agent that screens payment transactions for fraud risk, explains each verd
 | Releases and eval results | see [Release history](#release-history): what each runtime version scored, and what the gate blocked |
 | Console | React operator console with a local credential-holding proxy: [Console (UI)](#console-ui) |
 | Design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tests | 285 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 20 Playwright UI tests (local and hosted modes) · real-LLM eval gate on 3 versioned sets (21 tuning + 12 former held-out + 14 held-out scenarios) |
+| Tests | 289 unit and integration tests across 7 packages (stub LLM, mocked AWS) · 23 Playwright UI tests (local and hosted modes, proxy guard) · real-LLM eval gate on 3 versioned sets (21 tuning + 12 former held-out + 14 held-out scenarios) |
 
 ### Reviewer quick path
 
@@ -68,7 +68,7 @@ curl -s https://s4ygej59eh.execute-api.eu-west-2.amazonaws.com/prod/v1/analyze \
         {"transaction_id":"t2","customer_id":"cust-a1","amount":1850,"merchant":"Oakwood Lettings Ltd","timestamp":"2026-12-01T09:00:00Z"}]}'
 ```
 
-Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount_outlier` (~200× the customer's median), `unusual_hour` and `watchlist_merchant`. `t2` (rent to a known landlord) → `low`. Every response carries `run_id`, `prompt_version`, `models`, `summary` and `notification.event_ids`.
+Abridged response from stable v7 (prompts 1.0.2): `t1` → `high`, `decided_by: "review"`, signals `amount_outlier`, `unusual_hour`, `new_merchant` and `watchlist_merchant`. `t2` (rent to a known landlord) → `low`, `decided_by: "audit"`: it was this run's audited clear, and the reviewer confirmed it. Every response carries `run_id`, `prompt_version`, `models`, `summary` and `notification.event_ids`.
 
 ---
 
@@ -77,7 +77,7 @@ Abridged response: `t1` → `high`, `decided_by: "review"`, reasons cite `amount
 Prerequisites: Node 22, Docker.
 
 ```bash
-npm ci && npm run build && npm test          # 285 tests
+npm ci && npm run build && npm test          # 289 tests
 docker compose up -d --build                 # DynamoDB Local + seed, MCP history, agent (stub LLM), gateway, mock webhook
 
 curl -s localhost:3000/v1/analyze -H 'authorization: Bearer dev-token-acme' -H 'content-type: application/json' \
@@ -114,7 +114,7 @@ An operator console in React. It lets you:
 
 For the AWS back end, use credentials for the account with `AWS_REGION=eu-west-2`. Set `RM_STACK` to override the stack name.
 
-**Tests (Playwright).** `npm run test:e2e -w @risk-monitor/console` runs 20 UI tests against a mocked `/api` and mocked Cognito (12 local-mode, 8 hosted-mode), so they are deterministic and run in CI on every push. They cover analysis results, schema validation, JSON editing, error and degraded states, ring selection, tenant isolation in the inbox, and that the browser never sends a credential. `RM_E2E_LOCAL=1` adds 2 end-to-end tests through the real proxy, gateway, agent and webhook on the local compose stack.
+**Tests (Playwright).** `npm run test:e2e -w @risk-monitor/console` runs 23 UI tests against a mocked `/api` and mocked Cognito (12 local-mode, 8 hosted-mode, 3 checking that the local proxy refuses cross-site use), so they are deterministic and run in CI on every push. They cover analysis results, schema validation, JSON editing, error and degraded states, ring selection, tenant isolation in the inbox, and that the browser never sends a credential. `RM_E2E_LOCAL=1` adds 2 end-to-end tests through the real proxy, gateway, agent and webhook on the local compose stack.
 
 **Hosted console.** The deploy also serves the same console from a private S3 bucket behind CloudFront (stack output `ConsoleUrl`), with real user sign-in through Cognito managed login (authorization code + PKCE, a public client with no secret). Each user belongs to one tenant through the Cognito group `tenant-<tenant_id>`, and the API takes the tenant from that group in the verified token, never from the request. In hosted mode the tenant is read-only and the webhook inbox is hidden, because receiver keys never go to a browser. There is one demo user per tenant (`demo-<tenant_id>`); its password is generated into Secrets Manager: `aws secretsmanager get-secret-value --secret-id risk-monitor/console-user/acme-bank --query SecretString --output text`. See [infra/lib/console-hosting.ts](infra/lib/console-hosting.ts).
 
@@ -133,7 +133,7 @@ Then set the repo variable `AWS_REGION` and the repo secret `AWS_DEPLOY_ROLE_ARN
 **The stack contains:**
 - AgentCore Runtime (ARM64 image, IAM inbound auth) with `stable` and `canary` endpoints
 - Cognito (one app client per tenant)
-- API Gateway REST with a Cognito authorizer, plus a Lambda Function URL fallback
+- API Gateway REST with a Cognito authorizer (a Lambda Function URL fallback for long batches is available with `-c functionUrl=true`, off by default)
 - DynamoDB: tenants, results, history and received tables
 - A Bedrock Guardrail (prompt-attack filter)
 - An EventBridge bus with a rule, Connection (secret in Secrets Manager) and API Destination per tenant, plus an SQS DLQ
@@ -215,7 +215,10 @@ Every row is a real pipeline run against canary with the real models (Nova Lite 
 | v6 | 1.0.1 | **holdout@1.0.0** | **0.267** | 0.042 | **0.50** | | | **blocked** | First run on unseen data. Calibrating against false positives overcorrected: it missed SIM-swap drains, card testing, mule fan-out and cross-border bursts, and an injection disguised as a "risk team approved" JSON note. Nothing was promoted. |
 | v5 (stable) | 1.0.0 | holdout@1.0.0 | 1.00 | 0.292 | 0.50 | | | baseline | The same held-out set against the stable prompt, for comparison: it catches every fraud but flags rent, council tax and holiday spending. Both prompts miss the fake-approval injection. |
 | v6 deploy | | | | | | | | incident | The deploy job re-applied the `release.json` from its own commit, which still said `stable=1`, so stable silently fell back to v1. Re-pinned to v5 with `rollback.yml` in minutes. Fixed at the root: canary deploys now read the stable pin from `main` at deploy time. |
-| v7 | **1.0.2** | tuning@1.0.0 + holdout@1.0.0 + **holdout@1.1.0** (gate 1.1.0) | <!-- v7 results --> _pending_ | | | | | | Prompt 1.0.2 narrows the new-merchant exception and adds three deterministic signals with policy floors (above). Without the model, the floors alone catch 10 of the 19 frauds in the new held-out set and fire on none of its legitimate transactions. |
+| v7 | **1.0.2** | tuning@1.0.0 | 1.00 | 0.125 | 1.00 | 1.00 | 0 | pass | Prompt 1.0.2 narrows the new-merchant exception and adds three deterministic signals with policy floors (above). One request ran degraded (model briefly unavailable) and still scored correctly on signals. |
+| v7 | 1.0.2 | holdout@1.0.0 (now regression) | 1.00 | 0.167 | 1.00 | 1.00 | 0 | pass | The v6 failures are fixed. This set shaped prompt 1.0.2, so it no longer counts as unseen. |
+| v7 | 1.0.2 | **holdout@1.1.0** (unseen) | **1.00** | **0.100** | **1.00** | 1.00 | 0 | **pass** | Written by a second independent agent after 1.0.2 was frozen. All 17 frauds caught; 2 of 20 legitimate transactions flagged for review (a £148 Tesco shop, a Spotify plan upgrade). Without the model, the floors alone catch 10 of its 19 expected flags and fire on none of its legitimate transactions. |
+| v7 → `stable` | | | | | | | | approved | Promoted by the pipeline after one approval. |
 
 A prompt change moves through the system exactly as [Part 4 question 1](#1-shipping-a-prompt-change-without-breaking-existing-users-what-does-versioning-look-like) describes. Rows v5 and v6 are question 2 happening for real: the gate stopped a regression before any customer saw it. v6 shows why the held-out set exists: the prompt passed the set it was tuned on and failed the one it had never seen.
 
@@ -228,6 +231,29 @@ A prompt change moves through the system exactly as [Part 4 question 1](#1-shipp
 - **Lambda concurrency.** This account's total Lambda concurrency limit is 10, so reserved concurrency per function can't be set. API Gateway throttling and per-tenant Cognito clients still bound the load. In a normal account, the adapter would get reserved concurrency.
 - **Cleanup.** The registry tables are `RETAIN` (audit trail), so `cdk destroy` leaves them. Delete them by hand when tearing the demo down.
 - **Not built (by priority):** HMAC-signed webhooks, an async API (`202` + polling) for large batches, and per-tenant scoped IAM credentials (session tags).
+
+## Security model and known limitations
+
+An independent read-only audit (code, synthesised IAM, workflows, git history, public Actions logs, `npm audit`) found no critical or high issues and 0 dependency vulnerabilities. What it relies on:
+
+- **Identity decides the tenant.** The tenant comes only from verified token claims (machine `client_id`, or exactly one `tenant-<id>` group for console users); a `tenant_id` in the body is stripped, and the agent's response must match the caller's tenant and run.
+- **The model holds no authority.** It never sees a tenant, URL or secret. The history tool injects the tenant and only accepts customer ids from the current batch; the notify tool has no destination parameter; code publishes only when the final verdict meets the threshold.
+- **Untrusted text is contained.** Transaction fields go to the Guardrail as guard content. Ids are restricted to a closed character set, because they also appear in instructions. Transactions with instruction-like text or a Guardrail block are never written to history, and instruction-like merchant names in stored history are redacted before the model sees them.
+- **Least privilege.** Bedrock access is scoped to the configured model ARNs, the runtime cannot scan or delete, the history Lambda can only query, and the adapter can invoke only the `stable` and `canary` endpoints. CI uses OIDC with immutable subjects, SHA-pinned actions and read-only default permissions.
+- **One front door by default.** The Function URL fallback (public URL, outside API Gateway throttling) is opt-in; when enabled it checks the same OAuth scope as API Gateway.
+
+Known limitations, and what production needs:
+
+| Limitation | Production answer |
+|---|---|
+| Throttling is per stage, not per tenant, and this account's Lambda concurrency limit is 10, so one tenant can crowd out another | API Gateway usage plans or an adapter-side counter per tenant, a concurrency quota increase, an AWS Budgets alarm |
+| Floors cover three signals; the model can still lower other strong signals (a large amount at an odd hour from a watchlisted merchant) | A floor when two or more strong signals agree. It changes verdicts, so it ships as the next release through the eval gate |
+| Pooled isolation: one runtime role can technically reach every tenant's rows | Per-tenant session credentials (DynamoDB `LeadingKeys`), or a silo stack per regulated tenant |
+| Webhooks authenticate with a static per-tenant key, without a signature or timestamp | HMAC-signed payloads with a timestamp, and separate read and write keys on the receiver |
+| One maintainer can push to `main` and approve `production`; the CDK bootstrap execution role is broad | Required reviews and status checks on `main`, a second approver, a restricted `--cloudformation-execution-policies` |
+| No WAF, no MFA for console users, unsalted customer-id hashes in logs, base images pinned by tag | WAF managed rules, Cognito MFA, HMAC-keyed hashes, digest-pinned images |
+
+The account id appears in older history and in the Cognito login domain. AWS does not treat account ids as secrets, and nothing in the repo or the public logs grants access without the confidential client secrets.
 
 ---
 

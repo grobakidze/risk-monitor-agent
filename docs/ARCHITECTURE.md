@@ -11,9 +11,9 @@ This is the design record: the decisions made before building, after a critical 
 | Customer history (MCP) | MCP server in the runtime container; AgentCore Gateway as the production path | **AgentCore Gateway** (IAM inbound auth, SigV4) with a Lambda target that reuses the MCP history service. The in-process server remains as a fallback (`historyMode=embedded`) |
 | Signals | Seven deterministic signals | **Ten**, plus **policy risk floors**: micro-charges, a new-payee burst and instruction text hold a transaction at `review` or above whatever the model says |
 | Evaluation | Labelled fixtures on canary | **Versioned eval sets** (a tuning set and independently written held-out sets), a versioned gate config, a CI versioning guard, and a write-once DynamoDB registry of prompts, sets and runs |
-| Frontend | Stretch goal | **Built**: a React console (local and hosted on S3 + CloudFront with Cognito login) and 20 Playwright tests |
+| Frontend | Stretch goal | **Built**: a React console (local and hosted on S3 + CloudFront with Cognito login) and 23 Playwright tests |
 | Image build | Separate ARM64 build job pushing to ECR | `cdk deploy` builds the ARM64 image as a CDK asset on an `ubuntu-24.04-arm` runner |
-| API timeout | Raise the API Gateway timeout via quota | The 29 s default holds for batches up to 25. The Function URL fallback (120 s) is deployed but not needed |
+| API timeout | Raise the API Gateway timeout via quota | The 29 s default holds for batches up to 25. The Function URL fallback (120 s) is opt-in (`-c functionUrl=true`), because it bypasses API Gateway throttling |
 
 ## 0. Decision log
 

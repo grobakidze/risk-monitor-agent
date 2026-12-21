@@ -5,7 +5,7 @@ Two stacks, both environment-agnostic. They deploy to the account and region of 
 | Stack | What it creates |
 |---|---|
 | `RiskMonitorCiStack` | GitHub OIDC provider + `risk-monitor-github-deploy` role, plus the three prompt/eval registry tables. It's trusted only for `grobakidze/risk-monitor-agent` on `main` and in the `production` environment, and can only assume the CDK bootstrap roles |
-| `RiskMonitorStack` | AgentCore Runtime (IAM inbound auth) + endpoints `stable` / `canary`, execution role. With `fullStack=true` (default) it also creates DynamoDB, the Guardrail, Cognito, API Gateway + adapter, the Function URL fallback, EventBridge webhooks, the mock receiver, alarms, the AgentCore Gateway for customer history and the hosted console (S3 + CloudFront) |
+| `RiskMonitorStack` | AgentCore Runtime (IAM inbound auth) + endpoints `stable` / `canary`, execution role. With `fullStack=true` (default) it also creates DynamoDB, the Guardrail, Cognito, API Gateway + adapter, the EventBridge webhooks, the mock receiver, alarms, the AgentCore Gateway for customer history and the hosted console (S3 + CloudFront) |
 
 ## Context flags
 
@@ -18,6 +18,7 @@ Two stacks, both environment-agnostic. They deploy to the account and region of 
 | `-c stableVersion=N` | `config/release.json` | Override the stable pin |
 | `-c screenModelId=… -c reviewModelId=…` | from `config/defaults.json` (`amazon.nova-lite-v1:0`, `amazon.nova-pro-v1:0`) | Bedrock model or inference-profile ids; they also scope the runtime's IAM |
 | `-c historyMode=gateway\|embedded` | `gateway` | Customer history through AgentCore Gateway, or in-process (fallback) |
+| `-c functionUrl=true` | `false` | Deploy the Function URL fallback front door (120 s, outside API Gateway throttling) |
 | `-c tracing=true` | `false` | AgentCore X-Ray traces; needs CloudWatch Transaction Search in the account |
 | `-c apiTimeoutMs=29000` | `29000` | API Gateway integration timeout. Values above 29000 need the approved quota |
 | `-c alarmEmail=you@example.com` | none | SNS email subscription for the alarms |
@@ -103,7 +104,7 @@ SECRET=$(aws cognito-idp describe-user-pool-client --user-pool-id "$POOL" --clie
 TOKEN=$(curl -s -u "$CID:$SECRET" -d grant_type=client_credentials -d scope=risk-monitor/analyze "$TOKEN_URL" | jq -r .access_token)
 curl -s -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' "$API" \
   -d '{"transactions":[{"transaction_id":"t1","customer_id":"c1","amount":4999,"currency":"GBP","merchant":"Crypto gift card","timestamp":"2026-12-21T03:12:00Z"}]}'
-# Fallback front door (same token, up to 120 s): curl ... "$(out FunctionUrl)"
+# Fallback front door, if deployed with -c functionUrl=true (same token, up to 120 s): curl ... "$(out FunctionUrl)"
 # Webhooks received: curl "$(out MockReceiverUrl)?tenant_id=acme-bank"
 ```
 
@@ -132,7 +133,7 @@ Confirmed in this deployment: an endpoint can be moved back to an older version 
 
 - **API Gateway timeout:** 29 s by default. Larger values need the *Maximum integration timeout* quota (Regional APIs). `-c apiTimeoutMs` drives the integration timeout and the adapter's `REQUEST_BUDGET_MS` (timeout − 4 s). The Function URL fallback has a 120 s timeout and a 110 s budget.
 - **Payload:** API Gateway caps bodies at 10 MB with no per-route setting. The adapter enforces the 25-transaction cap and a byte limit (`payload_too_large`).
-- **Mock receiver and fallback Function URLs are public** (`auth NONE`). The fallback verifies Cognito JWTs in code. The mock receiver is demo-only and receives the `x-api-key` header from the EventBridge connection.
+- **The mock receiver's Function URL is public** (`auth NONE`). The optional fallback front door (`-c functionUrl=true`, off by default) is too, and verifies Cognito JWTs and the analyze scope in code. The mock receiver is demo-only and receives the `x-api-key` header from the EventBridge connection.
 - **Alarms** (SNS topic `AlarmTopic`): `EventPublishFailed`, `ScreenerMiss` and `Degraded` (EMF, namespace `RiskMonitor`, summed over all `TenantId`/`PromptVersion` via Metrics Insights), plus webhook DLQ depth.
 - Tables, pool and logs use `RemovalPolicy.DESTROY` (demo). `cdk destroy RiskMonitorStack` cleans up.
 
