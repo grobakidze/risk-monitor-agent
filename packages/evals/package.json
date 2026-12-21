@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "eval": "node dist/run.js"
+    "eval": "tsc -p tsconfig.json && node dist/run.js"
   },
   "dependencies": {
     "@risk-monitor/contracts": "*",
